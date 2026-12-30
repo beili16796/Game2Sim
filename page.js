@@ -18,8 +18,34 @@
     box.remove(); v.src = URL.createObjectURL(new Blob([b], { type: 'video/mp4' })); then()
   }
 
+  // Drawing one recorded run on the picture of its house. Used by the build for the still picture, and by the page for the moving one.
+const trip = (() => {
+  const along = (p, f) => { const d = []; let all = 0; for (let i = 2; i < p.length; i += 2) { const l = Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]); d.push(l); all += l } let left = all * f, k = 0; while (k < d.length - 1 && left > d[k]) left -= d[k++]; const u = d[k] ? Math.min(1, left / d[k]) : 1, i = k * 2; return { x: p[i] + (p[i + 2] - p[i]) * u, y: p[i + 1] + (p[i + 3] - p[i + 1]) * u, k, far: all, way: Math.atan2(p[i + 1] - p[i + 3], p[i + 2] - p[i]) * 180 / Math.PI } }
+  const near = (a, b) => a + ((b - a + 540) % 360 + 360) % 360 - 180 // the same turn, counted so that it is less than half a turn from a
+  const line = (p, f) => { const e = along(p, f); let s = `M${p[0]} ${p[1]}`; for (let j = 1; j <= e.k; j++) s += `L${p[j * 2]} ${p[j * 2 + 1]}`; return s + `L${e.x.toFixed(1)} ${e.y.toFixed(1)}` }
+  // where everything is after n - 1 whole calls and the share f of call n
+  const state = (L, n, f) => {
+    let [x, y, a, cx, cy, ca] = L.start; const s = { seen: new Set([0]), alone: '', pushed: '', paid: [], load: [], hand: -1, taken: new Set(), money: 0, cartMoney: 0, clock: 22 }
+    for (let i = 0; i < n; i++) {
+      const [tool, end, way, turn, cart, item, , seen, paid, inCart] = L.calls[i], g = i === n - 1 ? f : 1, before = i ? L.calls[i - 1][1] : 22, p = along(way, g)
+      if (p.far > 3) { if (cart) s.pushed += line(way, g); else s.alone += line(way, g) }
+      x = p.x; y = p.y
+      if (cart) { const t = near(ca, cart[4]), h = Math.min(1, g * 2.2); cx = cart[0] + (cart[2] - cart[0]) * g; cy = cart[1] + (cart[3] - cart[1]) * g; a = ca + (t - ca) * h; if (g === 1) ca = t; else s.turn = a } else a = g === 1 || p.far < 24 ? near(a, turn) : near(a, g > .92 ? turn : p.way)
+      if (g > .4) seen.forEach(r => s.seen.add(r)); s.clock = before + (end - before) * g
+      if (g === 1) { if (item >= 0) { if (s.hand === item) { s.load.push(item); s.hand = -1 } else { s.hand = item; s.taken.add(item) } } if (paid) { s.money = paid[0]; s.paid.push(paid[1]); s.load = [] } s.cartMoney = inCart }
+    }
+    return Object.assign(s, { x, y, a, cx, cy, ca: s.turn ?? ca })
+  }
+  const spot = i => [[-12, -6], [0, -6], [12, -6], [-12, 6], [0, 6], [12, 6]][i % 6]
+  const scene = (L, s) => `<g class="fog">${L.rooms.map(([x, y], i) => `<rect x="${x}" y="${y}" width="${L.size}" height="${L.size}"${s.seen.has(i) ? ' class="lit"' : ''}/>`).join('')}</g><path class="under" d="${s.alone + s.pushed}"/><path class="alone" d="${s.alone}"/><path class="pushed" d="${s.pushed}"/><g class="things">${L.items.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="9"${s.taken.has(i) ? ' class="off"' : ''}/>`).join('')}</g><g class="paid">${L.rooms.map(([x, y, p], i) => p ? `<g transform="translate(${x + L.size * .74} ${y + L.size * .26})"${s.paid.includes(i) ? '' : ' class="off"'}><circle r="30"/><path d="M-13 1l9 10 18-21"/></g>` : '').join('')}</g><g class="wagon" transform="translate(${s.cx.toFixed(1)} ${s.cy.toFixed(1)}) rotate(${(-s.ca).toFixed(1)})"><rect x="-25" y="-16" width="50" height="32" rx="5"/>${s.load.map((_, i) => `<circle cx="${spot(i)[0]}" cy="${spot(i)[1]}" r="5"/>`).join('')}</g><g class="bot" transform="translate(${s.x.toFixed(1)} ${s.y.toFixed(1)}) rotate(${(-s.a).toFixed(1)})"><path d="M31 0L12-15V15z"/><circle r="18"/></g>`
+  const strip = (L, group, most) => { const p = group.map(() => ''), n = L.calls.length; L.calls.forEach((c, i) => { p[group[c[0]]] += `M${i + .07} 0h.86v10h-.86z` }); return `<svg viewBox="0 0 ${n} 10" preserveAspectRatio="none" aria-hidden="true">${p.filter(Boolean).map((d, i) => `<path class="t${i}" d="${d}"/>`).join('')}</svg>` }
+  const clock = t => `${Math.floor(t / 600)}:${String(Math.floor(t / 10) % 60).padStart(2, '0')}`
+  return { along, state, scene, strip, clock, spot }
+})()
+
+
   // Silent loops play while they are on the screen. One button in the opening picture stops everything that moves.
-  let still = calm
+  let still = calm; const onStill = []
   start(() => {
     const films = $$('video.loop'), seen = new Set(), sync = v => { if (seen.has(v) && !still && document.visibilityState === 'visible') { v.preload = 'auto'; v.play().catch(() => {}) } else v.pause() }
     films.forEach(v => { v.controls = false; v.muted = true; v.addEventListener('click', () => { if (still) v.paused ? v.play().catch(() => {}) : v.pause() }) })
@@ -27,7 +53,7 @@
     const on = new IntersectionObserver(l => l.forEach(e => { e.isIntersecting ? seen.add(e.target) : seen.delete(e.target); sync(e.target) }), { threshold: .15 })
     films.forEach(v => { near.observe(v); on.observe(v) })
     document.addEventListener('visibilitychange', () => films.forEach(sync))
-    const b = $('#still'), set = v => { still = v; b.setAttribute('aria-pressed', String(v)); b.setAttribute('aria-label', v ? 'Play all moving pictures' : 'Pause all moving pictures'); document.documentElement.classList.toggle('still', v); films.forEach(sync) }
+    const b = $('#still'), set = v => { still = v; b.setAttribute('aria-pressed', String(v)); b.setAttribute('aria-label', v ? 'Play all moving pictures' : 'Pause all moving pictures'); document.documentElement.classList.toggle('still', v); films.forEach(sync); onStill.forEach(f => f(v)) }
     b.hidden = false; b.addEventListener('click', () => set(!still)); set(still)
     // the columns of screenshots run on without a seam
     $$('.col').forEach(c => c.append(...[...c.children].map(i => { const k = i.cloneNode(); k.setAttribute('aria-hidden', 'true'); return k }))); $('.cols').classList.add('run')
@@ -59,6 +85,83 @@
     let wide = innerWidth; addEventListener('resize', () => { if (innerWidth !== wide) { wide = innerWidth; shut() } }) // a phone also reports a new height while it scrolls
     $$('.out img').forEach(i => { const name = i.title; i.removeAttribute('title'); for (const e of ['pointerenter', 'click']) i.addEventListener(e, () => label(i, name)); i.addEventListener('pointerleave', hide) })
     document.addEventListener('click', e => { if (!e.target.closest('.out img, .pole')) hide() }) // on a phone the name stays until the next tap
+  })
+
+    // A long band of generated houses, 160 for each of the first five levels. Each is drawn from the plan of the generator, with floors and furniture cut from the rendered houses.
+  start(() => {
+    const root = $('#wall'); if (!root) return
+    const band = $('.band', root), move = $('.move', root), sheet = $('#wall-sheet'), ring = $('.ring', root), kinds = $$('.chips button', root), card = $('#house'), big = $('canvas', card), text = $('p', card); let D = null, atlas = null, at = +kinds.find(b => b.getAttribute('aria-pressed') === 'true').dataset.l, on = -1, turn = 0, x = 0, way = -1, seen = false, over = false, q = 0
+    const read = (s, code) => { const [r, t] = s.split(' '), rooms = [], items = []; let i = 0; const next = () => code[r[i++]]; while (i < r.length) { const c = next(), room = { x: Math.floor(c / 6) - 3, y: c % 6 - 1, kind: next(), doors: next(), pieces: [] }; for (let n = next(); n > 0; n--) room.pieces.push([next(), next() * Math.PI / 4, next() / 88 - .5, next() / 88 - .5]); rooms.push(room) } for (i = 0; i < t.length; i += 2) items.push([code[t[i]] / 88 * 7 - 3.5, code[t[i + 1]] / 88 * 6 - 1.5]); const x = rooms.map(r => r.x), y = rooms.map(r => r.y); return { rooms, items, span: [Math.min(...x) - .5, Math.max(...x) + .5, Math.min(...y) - .5, Math.max(...y) + .5] } }
+    const draw = (g, h, cx, cy, s, r, items) => { // the middle of the picture, pixels per room, pixels of the screen per pixel
+      const T = D.atlas.tile, [x0, x1, y0, y1] = h.span, ox = cx - (x0 + x1) / 2 * s, oy = cy + (y0 + y1) / 2 * s
+      for (const m of h.rooms) g.drawImage(atlas, m.kind * T + 1, 1, T - 2, T - 2, ox + (m.x - .5) * s, oy - (m.y + .5) * s, s + .3, s + .3)
+      for (const m of h.rooms) for (const [n, a, x, y] of m.pieces) { const [u, v, w, d, wide, deep] = D.atlas.pieces[n], c = Math.cos(a) * r, k = Math.sin(a) * r; g.setTransform(c, -k, -k, -c, (ox + (m.x + x) * s) * r, (oy - (m.y + y) * s) * r); g.drawImage(atlas, u, v, w, d, -(wide + .06) / 12 * s, -.005 * s, (wide + .06) / 6 * s, (deep + .06) / 6 * s) } // from the wall into the room
+      g.setTransform(r, 0, 0, r, 0, 0); g.strokeStyle = '#0a0d12'; g.lineWidth = Math.max(.7, s * .034); g.lineCap = 'butt'; g.beginPath()
+      for (const m of h.rooms) [[-.5, .5, .5, .5], [.5, -.5, .5, .5], [-.5, -.5, .5, -.5], [-.5, -.5, -.5, .5]].forEach(([a, b, c, d], i) => { const p = t => [ox + (m.x + a + (c - a) * t) * s, oy - (m.y + b + (d - b) * t) * s]; if (m.doors >> i & 1) { g.moveTo(...p(0)); g.lineTo(...p(.4)); g.moveTo(...p(.6)); g.lineTo(...p(1)) } else { g.moveTo(...p(0)); g.lineTo(...p(1)) } })
+      g.stroke()
+      if (items) for (const [x, y] of h.items) { g.beginPath(); g.arc(ox + x * s, oy - y * s, Math.max(2.2, s * .055), 0, 7); g.fillStyle = '#ffd23f'; g.fill(); g.lineWidth = 1; g.strokeStyle = 'rgba(0,0,0,.6)'; g.stroke() }
+    }
+    const fit = (c, w, h, most = 2) => { const r = Math.min(most, devicePixelRatio || 1); c.width = Math.round(w * r); c.height = Math.round(h * r); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.setTransform(r, 0, 0, r, 0, 0); return [g, r] }
+    const level = () => D.levels[at], house = i => { const H = level().houses; return H[i].rooms ? H[i] : H[i] = read(H[i], D.code) }, rows = () => +getComputedStyle(root).getPropertyValue('--rows') || 4, cols = () => Math.ceil(160 / rows()), put = () => { move.style.transform = `translateX(${x.toFixed(2)}px)` }, least = () => Math.min(0, band.clientWidth - cols() * q)
+    const all = () => { // a few houses at a time, so that the page stays quick
+      const n = rows(), mine = ++turn, L = level(), order = [...Array(160).keys()]; q = band.clientHeight / n; const w = q * cols(); sheet.style.width = w + 'px'; const [g, r] = fit(sheet, w, q * n, Math.min(2, 8000 / w)), s = q * .9 / 6.4; const spot = i => [Math.floor(i / n), i % n]
+      const [a, b] = spot(L.pick); Object.assign(ring.style, { width: q + 'px', height: q + 'px', left: a * q + 'px', top: b * q + 'px' }); x = clamp(band.clientWidth * .5 - (a + .5) * q, least(), 0); way = -1; put(); order.sort((i, j) => Math.abs(spot(i)[0] - a) - Math.abs(spot(j)[0] - a))
+      const go = () => { if (mine !== turn) return; for (const t = performance.now(); order.length && performance.now() - t < 20;) { const i = order.shift(), [c, d] = spot(i); draw(g, house(i), (c + .5) * q, (d + .5) * q, s, r) } if (order.length) requestAnimationFrame(go) }; go(); root.classList.add('ready')
+    }
+    const show = i => {
+      if (i === on) return; on = i; const h = house(i), n = rows(); card.hidden = false; const w = big.clientWidth, [g, r] = fit(big, w, w, 3), [x0, x1, y0, y1] = h.span; draw(g, h, w / 2, w / 2, Math.min(w / (x1 - x0 + .1), w / (y1 - y0 + .1)), r, true)
+      text.textContent = (i === level().pick ? 'The one in the benchmark: ' : 'House ' + (i + 1) + ': ') + `${h.rooms.length} rooms, ${h.items.length} items`
+      const W = card.offsetWidth, H = card.offsetHeight, a = x + (Math.floor(i / n) + .5) * q, b = i % n * q, room = band.clientWidth
+      const side = a + q / 2 + 14 + W < room - 12 ? a + q / 2 + 14 : a - q / 2 - 14 - W; card.style.left = clamp(room < 700 ? a - W / 2 : side, 12, room - W - 12) + 'px'; card.style.top = (room < 700 ? (i % n < n / 2 ? b + q + 8 : b - H - 8) : clamp(b + q / 2 - H / 2, 0, band.clientHeight - H)) + 'px'
+    }
+    const hide = () => { on = -1; card.hidden = true }, which = e => { const r = band.getBoundingClientRect(), n = rows(), i = Math.floor((e.clientX - r.left - x) / q) * n + clamp(Math.floor((e.clientY - r.top) / q), 0, n - 1); return i >= 0 && i < 160 ? i : -1 }
+    let last = 0; const drift = t => { if (!seen || still || over || on >= 0 || !q) { last = 0; return } if (last) { x += way * Math.min(100, t - last) / 1000 * 16; if (x <= least()) { x = least(); way = 1 } else if (x >= 0) { x = 0; way = -1 } put() } last = t; requestAnimationFrame(drift) }, wake = () => { if (!last) requestAnimationFrame(t => { last = t; requestAnimationFrame(drift) }) }
+    const ready = () => {
+      let from = null
+      band.addEventListener('pointerdown', e => { if (e.button) return; from = [e.clientX, x, false]; over = true })
+      band.addEventListener('pointermove', e => { if (from && Math.abs(e.clientX - from[0]) > 6) { if (!from[2]) { from[2] = true; hide(); band.setPointerCapture(e.pointerId) } x = clamp(from[1] + e.clientX - from[0], least(), 0); put() } else if (!from && e.pointerType === 'mouse') { over = true; const i = which(e); i < 0 ? hide() : show(i) } })
+      band.addEventListener('pointerup', e => { if (from && !from[2]) { const i = which(e); if (i >= 0) { if (i === on && e.pointerType !== 'mouse') hide(); else show(i) } } from = null; if (e.pointerType !== 'mouse' && on < 0) { over = false; wake() } })
+      band.addEventListener('pointercancel', () => { from = null; over = false; wake() }); band.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !from) { over = false; hide(); wake() } })
+      const bring = i => { const c = Math.floor(i / rows()) * q; if (x + c < 0 || x + c + q > band.clientWidth) { x = clamp(band.clientWidth / 2 - c - q / 2, least(), 0); put() } hide(); show(i) }
+      sheet.tabIndex = 0; sheet.addEventListener('focus', () => { if (sheet.matches(':focus-visible')) bring(level().pick) }); sheet.addEventListener('blur', () => { hide(); over = false; wake() }); sheet.addEventListener('keydown', e => { const n = rows(), d = { ArrowLeft: -n, ArrowRight: n, ArrowUp: -1, ArrowDown: 1 }[e.key]; if (!d || on < 0) return; e.preventDefault(); bring(clamp(on + d, 0, 159)) })
+      document.addEventListener('pointerdown', e => { if (on >= 0 && !band.contains(e.target)) { hide(); over = false; wake() } }); document.addEventListener('keydown', e => { if (e.key === 'Escape') { hide(); wake() } })
+      kinds.forEach(b => { b.disabled = false; b.addEventListener('click', () => { press(kinds, b); at = +b.dataset.l; hide(); all(); wake() }) }); let w = innerWidth; addEventListener('resize', () => { if (innerWidth !== w) { w = innerWidth; hide(); all() } }); all()
+      new IntersectionObserver(e => { seen = e.at(-1).isIntersecting; if (seen) wake() }).observe(band); onStill.push(v => { if (!v) wake() })
+    }
+    // the plans come when the wall is near
+    new IntersectionObserver((e, o) => { if (!e.some(x => x.isIntersecting)) return; o.disconnect(); const inside = $('#houses-data'); Promise.all([inside ? Promise.resolve(JSON.parse(inside.textContent)) : fetch('houses.json').then(r => r.json()), new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = root.dataset.atlas })]).then(([d, i]) => { D = d; atlas = i; D.code = Object.fromEntries([...D.letters].map((c, j) => [c, j])); ready() }).catch(e => console.error(e)) }, { rootMargin: '900px' }).observe(root)
+  })
+
+
+  // One recorded run on the picture of its house. The strips below it are the timeline, one block for each call.
+  start(() => {
+    const root = $('#trip'), D = JSON.parse($('#runs-data').textContent), pic = $('.ground img', root), svg = $('.ground svg', root), list = $('.calls', root), clock = $('.clock', root), money = $('.money', root), name = $('.lv', root), rows = $$('.strips button', root), toggle = $('#trip-play')
+    let l = 4, L = D.levels[l], n = L.calls.length, f = 1, playing = false, last = 0, at = -1, N = null, fresh = true, inView = false, held = false
+    const lines = $$('li', list).length, set = (c, on) => { if (c.classList.contains('off') === on) c.classList.toggle('off', !on) }
+    const words = (li, c) => { const k = document.createElement('code'); k.textContent = D.tools[c[0]]; li.replaceChildren(k, ' ' + (c[0] < 2 ? 'at ' : '') + c[6]) }
+    const build = () => { svg.innerHTML = trip.scene(L, trip.state(L, n, f)); N = { fog: $$('.fog rect', svg), under: $('.under', svg), alone: $('.alone', svg), pushed: $('.pushed', svg), things: $$('.things circle', svg), paid: $$('.paid g', svg), rooms: L.rooms.flatMap((r, i) => r[2] ? [i] : []), wagon: $('.wagon', svg), bot: $('.bot', svg), load: 0 }; const old = $$('circle', N.wagon).length; N.load = old; const h = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); h.setAttribute('cx', 34); h.setAttribute('r', 8); h.setAttribute('class', 'held off'); N.bot.append(h); N.held = h; at = -1 }
+    const paint = () => {
+      const s = trip.state(L, n, f); N.fog.forEach((r, i) => { if (r.classList.contains('lit') !== s.seen.has(i)) r.classList.toggle('lit') }); N.under.setAttribute('d', s.alone + s.pushed); N.alone.setAttribute('d', s.alone); N.pushed.setAttribute('d', s.pushed); N.things.forEach((c, i) => set(c, !s.taken.has(i))); N.paid.forEach((c, i) => set(c, s.paid.includes(N.rooms[i])))
+      if (N.load !== s.load.length) { $$('circle', N.wagon).forEach(c => c.remove()); s.load.forEach((_, i) => { const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle'), [x, y] = trip.spot(i); c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', 5); N.wagon.append(c) }); N.load = s.load.length }
+      N.wagon.setAttribute('transform', `translate(${s.cx.toFixed(1)} ${s.cy.toFixed(1)}) rotate(${(-s.ca).toFixed(1)})`); N.bot.setAttribute('transform', `translate(${s.x.toFixed(1)} ${s.y.toFixed(1)}) rotate(${(-s.a).toFixed(1)})`); set(N.held, s.hand >= 0); clock.textContent = trip.clock(s.clock)
+      const bar = $('.rest', rows[l]); bar.style.left = (n - 1 + f) / L.calls.length * 100 + '%'
+      if (at === n) return; at = n; const first = Math.max(0, n - lines), show = L.calls.slice(first, n); while (list.children.length > show.length) list.firstChild.remove(); while (list.children.length < show.length) list.append(document.createElement('li')); show.forEach((c, i) => words(list.children[i], c))
+      const b = document.createElement('b'); b.textContent = usd(s.money); money.replaceChildren('Delivered ', b, `, ${s.paid.length} of ${N.rooms.length} platforms`)
+    }
+    const lasts = () => clamp((L.calls[n - 1][1] - (n > 1 ? L.calls[n - 2][1] : 22)) / 330, .1, .6)
+    const tick = t => { if (!playing) return; let d = Math.min(.1, (t - last) / 1000); last = t; while (d > 0) { const whole = lasts(), left = (1 - f) * whole; if (d < left) { f += d / whole; break } d -= left; if (n === L.calls.length) { f = 1; play(false); break } n++; f = 0 } paint(); if (playing) requestAnimationFrame(tick) }
+    const play = v => { if (v === playing) return; if (v && n === L.calls.length && f === 1) { n = 1; f = 0 } playing = v; toggle.textContent = v ? 'Pause' : 'Play'; if (v) { fresh = false; root.classList.add('moving'); last = performance.now(); requestAnimationFrame(tick) } }
+    const level = i => { if (i === l) return; l = i; L = D.levels[l]; press(rows, rows[l]); name.textContent = 'Level ' + (l + 1); pic.src = pic.dataset['h' + (l + 1)] || pic.src.replace(/house-\d/, 'house-' + (l + 1)); n = 1; f = 0; build() }
+    rows.forEach((b, i) => {
+      const strip = $('.strip', b), call = e => { const r = strip.getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width, 0, .9999) * D.levels[i].calls.length }, go = e => { const c = call(e); level(i); root.classList.add('moving'); fresh = false; n = Math.floor(c) + 1; f = c - Math.floor(c); paint() }; let drag = false
+      strip.addEventListener('pointerdown', e => { if (e.button) return; drag = true; held = playing; play(false); strip.setPointerCapture(e.pointerId); go(e) })
+      strip.addEventListener('pointermove', e => { if (drag) go(e); else if (e.pointerType === 'mouse') { const k = Math.floor(call(e)), c = D.levels[i].calls[k], r = strip.getBoundingClientRect(); label({ getBoundingClientRect: () => ({ left: e.clientX, width: 0, top: r.top, bottom: r.bottom }) }, `Call ${k + 1}, ${trip.clock(c[1])}: ${D.tools[c[0]]} ${c[0] < 2 ? 'at ' : ''}${c[6]}`) } })
+      for (const v of ['pointerup', 'pointercancel']) strip.addEventListener(v, () => { if (drag) { drag = false; if (held) play(true) } }); strip.addEventListener('pointerleave', hide)
+      b.addEventListener('click', e => { if (e.detail && strip.contains(e.target)) return; play(false); if (i !== l) level(i); else { n = 1; f = 0; build() } paint(); play(true) })
+    })
+    toggle.hidden = false; toggle.addEventListener('click', () => { held = false; play(!playing) }); build(); let auto = false
+    new IntersectionObserver(e => { inView = e.at(-1).isIntersecting; if (inView && !still && (fresh || auto)) { auto = false; play(true) } else if (!inView && playing) { auto = true; play(false) } }, { threshold: .3 }).observe($('.ground', root))
+    onStill.push(v => { if (v && playing) { play(false); auto = false } })
   })
 
   // The example opens with a button, with a link into it, and when the browser finds a word inside
@@ -125,6 +228,6 @@
     const burger = $('#burger'), menu = v => { bar.classList.toggle('open', v); burger.setAttribute('aria-expanded', String(v)); burger.setAttribute('aria-label', v ? 'Close the menu' : 'Menu') }, open = () => bar.classList.contains('open')
     burger.hidden = false; burger.addEventListener('click', () => menu(!open())); links.forEach(a => a.addEventListener('click', () => menu(false)))
     document.addEventListener('click', e => { if (open() && !bar.contains(e.target)) menu(false) }); document.addEventListener('keydown', e => { if (e.key === 'Escape' && open()) { menu(false); burger.focus() } })
-    const copy = $('#copy'); copy.addEventListener('click', async () => { const pre = $('#bib'); try { await navigator.clipboard.writeText(pre.textContent); copy.textContent = 'Copied' } catch { const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); copy.textContent = 'Selected' } setTimeout(() => { copy.textContent = 'Copy' }, 1800) })
+    $$('[data-copy]').forEach(copy => copy.addEventListener('click', async () => { const pre = $('#' + copy.dataset.copy); try { await navigator.clipboard.writeText(pre.textContent); copy.textContent = 'Copied' } catch { const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); copy.textContent = 'Selected' } setTimeout(() => { copy.textContent = 'Copy' }, 1800) }))
   })
 })()
