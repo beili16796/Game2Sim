@@ -83,6 +83,8 @@ Open a draft pull request from your fork to `main` as soon as your environment c
 
 When `check_task.py` reports no problem, mark the pull request as ready for review. A check that does not pass is no obstacle if the README names it and gives the reason. Files over 10 MB go into a release or an archive, with a link.
 
+The repository uses the [MIT license](LICENSE). By opening a pull request, you agree to publish your work under it. Assets of other people keep their own license, and `ASSETS.md` names it.
+
 One reviewer reruns your code, and another checks what the task measures. Both follow the [review criteria](REVIEW.md) and answer **accept**, **revise**, or **defer**, with reasons.
 
 ## 5. After the merge

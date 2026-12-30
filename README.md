@@ -87,6 +87,10 @@ On Ubuntu and macOS, write `python3`.
 
 The code of the ten R.E.P.O. levels is not in the repository yet. It will go into `examples/repo/`. So far only scripts have played these levels, and their three checks are still to come.
 
+## License
+
+Everything in this repository is released under the [MIT license](LICENSE). Assets with other terms are listed in the `ASSETS.md` of their task.
+
 ## Citation
 
 ```bibtex
