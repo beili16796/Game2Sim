@@ -44,6 +44,27 @@ const trip = (() => {
 })()
 
 
+  // What the score board shows at one picture of the opening film. Used where the page is written and where it moves.
+const reel = (() => {
+  const usd = n => '$' + Math.round(n).toLocaleString('en-US'), clock = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0')
+  const sign = ([, kind, n]) => kind === 'paid' ? '+' + usd(n) : kind === 'lost' ? '−' + usd(n) : '−' + n + ' health'
+  const at = (R, i, whole) => { // whole: no counting up
+    let k = R.shots.length - 1; while (k && R.shots[k][2] > i) k--
+    const [level, view, first, , moving, from, to, words] = R.shots[k], L = R.levels[level], rate = (moving - 1) / (to - from), time = from + Math.min(i - first, moving - 1) / rate
+    // the picture at which something happens; what comes right after the last one still belongs to the shot
+    const when = e => first + Math.min(Math.ceil((e[0] - from) * rate), moving - 1), here = L.events.filter(e => e[0] > from && e[0] < to + .1 && when(e) <= i), past = L.events.filter(e => e[0] <= from)
+    // new money counts up for a moment
+    const sum = kind => past.filter(e => e[1] === kind).reduce((a, e) => a + e[2], 0) + here.filter(e => e[1] === kind).reduce((a, e) => a + e[2] * (whole ? 1 : Math.min(1, (i - when(e) + 1) / (R.fps * .4))), 0)
+    return { shot: k, level, view, words, time, here, lines: [...past, ...here].reverse(), paid: sum('paid'), lost: sum('lost'), health: Math.max(0, Math.round(100 - sum('hurt'))), over: i >= first + moving - 1 && L.seconds - to < .2 }
+  }
+  const end = L => [L.won ? 'Level won' : 'Level lost', L.score + ' of 100']
+  // the words of a state, as [class, big, small]
+  const pops = (L, s) => [...s.here.map(e => [e[1], sign(e)]), ...(s.over ? [[L.won ? 'won' : 'over', end(L)[0]]] : [])]
+  const log = (L, s, most) => [...(s.over ? [[L.won ? 'paid' : 'lost', ...end(L)]] : []), ...s.lines.map(e => [e[1], sign(e), e[3]])].slice(0, most)
+  return { usd, clock, at, pops, log }
+})()
+
+
   // Silent loops play while they are on the screen. One button in the opening picture stops everything that moves.
   let still = calm; const onStill = []
   start(() => {
@@ -137,6 +158,36 @@ const trip = (() => {
     const soon = () => setTimeout(fetchAll, 300); document.readyState === 'complete' ? soon() : addEventListener('load', soon)
   })
 
+
+  // The short film. Its picture says which moment of which run it shows, and the board and the numbers on the film follow.
+  start(() => {
+    const root = $('#reel'), R = JSON.parse($('#reel-data').textContent), film = $('#show'), eye = $('.eye', root), toggle = $('#show-play'), acts = $$('.acts button', root), bars = acts.map(b => $('s', b)), box = k => $('.' + k, root), view = box('view'), say = box('say'), pops = box('pops'), clock = box('clock'), log = box('log'), paid = $('.tally .paid', root), lost = $('.tally .lost', root), health = box('health'), life = box('life'), due = box('due'), [fill, blood] = $$('.gauge i', root), place = $('.board h3', root), nth = $('.pace span', root)
+    const spans = R.levels.map((_, i) => { const s = R.shots.filter(v => v[0] === i); return [s[0][2], s.at(-1)[2] + s.at(-1)[3]] }), put = (el, t) => { if (el.textContent !== t) el.textContent = t }
+    const line = (tag, k, ...t) => { const n = document.createElement(tag); n.className = k; t.length > 1 ? n.append(...t.map((x, i) => { const e = document.createElement(i ? 'span' : 'b'); e.textContent = x; return e })) : n.textContent = t[0]; return n }
+    let key = '', shown = '', seen = false, ended = false, want = null
+    const paint = i => {
+      const s = reel.at(R, i, film.paused), L = R.levels[s.level], now = [s.shot, s.here.length, s.over].join()
+      if (now !== key) {
+        const list = reel.pops(L, s), same = key.split(',')[0] === String(s.shot); key = now; put(view, s.view ? 'From outside' : 'Robot’s view'); put(say, s.words); put(place, L.place); put(nth, 'Level ' + L.n); put(due, 'of ' + usd(L.quota))
+        const had = same ? pops.childElementCount : 0; if (!same) pops.replaceChildren(); list.slice(had).forEach(([k, t]) => pops.append(line('b', k, t)))
+        if (list.slice(had).some(p => p[0] === 'lost' || p[0] === 'hurt') && !calm) { $('.hit', eye)?.remove(); eye.append(line('i', 'hit', '')) }
+        const rows = reel.log(L, s, 5), text = rows.join('|'); if (text !== shown) { shown = text; log.replaceChildren(...rows.map(r => line('li', ...r))) }
+        acts.forEach((b, k) => k === s.level ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'))
+      }
+      put(clock, reel.clock(s.time) + ' of ' + reel.clock(L.seconds)); put(paid, usd(s.paid)); put(lost, (s.lost ? '−' : '') + usd(s.lost)); put(health, String(s.health)); fill.style.width = Math.min(1, s.paid / L.quota) * 100 + '%'; blood.style.width = s.health + '%'; life.classList.toggle('low', s.health < 35); paid.classList.toggle('none', !s.paid); lost.classList.toggle('none', !s.lost)
+      bars.forEach((b, k) => { b.style.transform = `scaleX(${clamp((i - spans[k][0]) / (spans[k][1] - spans[k][0]), 0, 1)})` })
+    }
+    const picture = () => clamp(Math.floor((want ?? film.currentTime) * R.fps + .01), 0, R.count - 1), smooth = () => { paint(picture()); if (!film.paused) requestAnimationFrame(smooth) }
+    const play = () => unpack(film, () => { film.preload = 'auto'; film.play().catch(() => {}) }), label = () => { toggle.setAttribute('aria-pressed', String(film.paused)); toggle.setAttribute('aria-label', film.paused ? 'Play the film' : 'Pause the film') }
+    film.controls = false; film.muted = true; toggle.hidden = false; label()
+    film.addEventListener('play', () => { label(); requestAnimationFrame(smooth) }); film.addEventListener('pause', label); film.addEventListener('seeked', () => { want = null; if (film.paused) paint(picture()) })
+    const flip = () => { ended = !film.paused; film.paused ? play() : film.pause() }; toggle.addEventListener('click', flip); film.addEventListener('click', flip)
+    acts.forEach((b, k) => b.addEventListener('click', () => { want = (spans[k][0] + .5) / R.fps; ended = false; paint(picture()); const go = () => { if (want === null) return; film.currentTime = want; play() }; unpack(film, () => { film.readyState >= 1 ? go() : (film.addEventListener('loadedmetadata', go, { once: true }), film.preload = 'auto', film.load()) }) }))
+    new IntersectionObserver((e, o) => { if (e.some(x => x.isIntersecting)) { o.disconnect(); unpack(film, () => { if (!still) film.preload = 'auto' }) } }, { rootMargin: '1200px' }).observe(film)
+    new IntersectionObserver(e => { seen = e.at(-1).isIntersecting; if (seen && !still && !ended) play(); else if (!seen && !film.paused) film.pause() }, { threshold: .35 }).observe(film)
+    document.addEventListener('visibilitychange', () => { if (document.hidden) film.pause(); else if (seen && !still && !ended) play() })
+    onStill.push(v => { if (v) film.pause(); else if (seen && !ended) play() })
+  })
 
   // One long run. The film is the clock: its picture gives the time in the run and the call, and the map, the words, and the strip follow.
   start(() => {

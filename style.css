@@ -10,7 +10,7 @@
   --f3: clamp(22px, 1.95vw, 28px);  /* titles of cards and rows */
   --f4: clamp(19px, 1.53vw, 22px);  /* running text */
   --f5: 18px;                       /* buttons and labels */
-  --ink: #0e1319; --soft: #5d6874; --line: #e2e6ea; --tint: #f3f5f7; --blue: #2369a8; --orange: #d87525; --rust: #b0580f; --plum: #8a2440; --teal: #1f9a86;
+  --ink: #0e1319; --soft: #5d6874; --line: #e2e6ea; --tint: #f3f5f7; --blue: #2369a8; --orange: #d87525; --rust: #b0580f; --plum: #8a2440; --teal: #1f9a86; --gain: #0d7d6a; --loss: #cf2740;
   --gut: clamp(20px, 4vw, 56px); --r: clamp(16px, 1.7vw, 24px); --gap: clamp(76px, 8.4vw, 124px); --in: clamp(28px, 3vw, 44px);
 }
 * { box-sizing: border-box }
@@ -109,10 +109,41 @@ main > .overview { margin-top: clamp(40px, 4.4vw, 64px) }
 .overview summary { font-weight: 500; color: var(--blue); width: max-content }
 .overview details p { color: var(--soft); line-height: 1.55; margin-top: 14px; columns: 2; column-gap: clamp(32px, 5vw, 76px) }
 
-/* one long run: what the robot sees, the map, and the calls */
-main > #long { margin-top: clamp(64px, 6.6vw, 96px) }
-#long .head { margin-bottom: clamp(20px, 2vw, 30px) }
-.trip { display: grid; grid-template-columns: minmax(0, 1.95fr) minmax(0, 1fr); gap: 16px clamp(20px, 2.2vw, 32px) }
+/* the short film, and the score beside it */
+main > #demo { margin-top: clamp(64px, 6.6vw, 96px) }
+#demo .head { margin-bottom: clamp(20px, 2vw, 30px) }
+.reel { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); gap: 20px clamp(24px, 2.8vw, 40px) }
+.reel .eye { aspect-ratio: 16 / 10 }
+.told { position: absolute; z-index: 1; left: clamp(18px, 2vw, 30px); right: clamp(18px, 2vw, 30px); bottom: clamp(14px, 1.7vw, 24px); color: #fff; pointer-events: none }
+.pops { display: flex; flex-wrap: wrap; gap: 10px }
+.pops b { font-size: var(--f1); letter-spacing: -.04em; line-height: 1; padding: .16em .34em .2em; margin-bottom: 12px; border-radius: .28em; background: var(--loss); animation: pop .3s cubic-bezier(.2, 1.5, .4, 1) }
+.pops .paid, .pops .won { background: var(--gain) }
+.pops .over { background: #fff; color: var(--ink) }
+@keyframes pop { from { opacity: 0; transform: translateY(16px) scale(.86) } }
+.say { font-size: var(--f3); font-weight: 500; letter-spacing: -.015em; line-height: 1.25 }
+.eye .hit { position: absolute; inset: 0; z-index: 1; border-radius: inherit; box-shadow: inset 0 0 0 7px var(--loss), inset 0 0 150px 24px rgba(207, 39, 64, .7); opacity: 0; animation: hit .7s; pointer-events: none }
+@keyframes hit { from { opacity: 1 } }
+.board { display: flex; flex-direction: column; min-width: 0 }
+.pace { display: flex; justify-content: space-between; color: var(--soft); font-variant-numeric: tabular-nums }
+.board h3 { font-size: var(--f2); letter-spacing: -.035em; line-height: 1.1; margin: 2px 0 16px }
+.tally > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; border-top: 1px solid var(--line); padding: 11px 0 }
+.tally dd { font-variant-numeric: tabular-nums } .tally dd b { font-size: var(--f3); letter-spacing: -.02em; line-height: 1.2 }
+.tally dt, .due { color: var(--soft) } .tally b.paid, .log .paid b { color: var(--gain) } .tally b.lost, .log b { color: var(--loss) } .tally b.none { color: var(--ink) }
+.gauge { flex: 0 0 100%; height: 8px; border-radius: 9px; background: #e4e9ee; margin: 8px 0 5px; overflow: hidden }
+.gauge i { display: block; height: 100%; border-radius: inherit; background: var(--gain); transition: width .25s }
+.life .gauge i { background: var(--ink) } .low .gauge i { background: var(--loss) } .tally .low b { color: var(--loss) }
+.log { border-top: 1px solid var(--line); padding-top: 13px; display: grid; align-content: start; gap: 7px; font-size: var(--f5); line-height: 1.35 }
+.log li { display: grid; grid-template-columns: 5.7em minmax(0, 1fr); gap: 10px; align-items: baseline }
+.log b { font-variant-numeric: tabular-nums; white-space: nowrap }
+.acts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px }
+.acts button { padding: 6px 0; font-size: var(--f4); line-height: 1.3 }
+.acts i { display: block; height: 6px; border-radius: 9px; background: #dfe4e9; overflow: hidden; margin-bottom: 10px }
+.acts s { display: block; height: 100%; background: var(--blue); transform: scaleX(0); transform-origin: left }
+.acts b { display: block; font-weight: 500 } .acts span { display: block; font-size: var(--f5); color: var(--soft) }
+.acts button:hover i { background: #c9d1d9 } .acts [aria-current] b { color: var(--blue) }
+
+/* one long run in full: what the robot sees, the map, and the calls */
+.trip { margin-top: 26px; display: grid; grid-template-columns: minmax(0, 1.95fr) minmax(0, 1fr); gap: 16px clamp(20px, 2.2vw, 32px) }
 .eye { position: relative; border-radius: var(--r); overflow: hidden; background: #10151b; aspect-ratio: 4 / 3; isolation: isolate }
 .eye video { width: 100%; height: 100%; object-fit: cover }
 .eye::after { content: ""; position: absolute; inset: 55% 0 0; background: linear-gradient(to top, rgba(8, 11, 15, .82), transparent); pointer-events: none }
@@ -372,7 +403,9 @@ footer a { color: var(--ink) }
   .burger:not([hidden]) { display: grid }
 }
 @media (max-width: 1000px) {
-  .head, .trip, .skillbox { grid-template-columns: minmax(0, 1fr) }
+  .head, .reel, .trip, .skillbox { grid-template-columns: minmax(0, 1fr) }
+  .board { display: grid; grid-template-columns: 1fr 1fr; gap: 0 clamp(20px, 4vw, 40px) } .board h3, .pace { grid-column: 1 / -1 } .acts { grid-row: 2 }
+  .log { align-content: start }
   .side { flex-direction: row; align-items: center; gap: 28px }
   .ground, .meter { flex: 1; margin: 0 }
   .overview details p { columns: 1 }
@@ -403,7 +436,10 @@ footer a { color: var(--ink) }
   .half { height: 68vw }
   .half:first-child .word, .half:nth-child(2) .word { left: 20px; right: auto; bottom: 16px; font-size: 10.4vw }
   .two { bottom: auto; top: 50%; translate: -50% -50%; width: 72px; font-size: 48px }
-  .trip { gap: 16px }
+  .trip { gap: 16px } .reel { gap: 10px }
+  .pops b { font-size: var(--f2) }
+  .board { grid-template-columns: minmax(0, 1fr) } .board h3 { margin-bottom: 10px } .tally > div { padding: 7px 0 } .log { height: 6.6em; overflow: hidden }
+  .acts { gap: 6px } .acts button { height: 44px } .acts b, .acts span { display: none } .acts i { margin: 0 }
   .eye { margin-inline: calc(-1 * var(--gut)); border-radius: 0 }
   .side { gap: 18px } .ground { flex: 1.25 }
   .meter > div { display: block; padding: 8px 0 } .meter dt { font-size: var(--f5) }
