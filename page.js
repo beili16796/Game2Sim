@@ -129,7 +129,11 @@ const trip = (() => {
       new IntersectionObserver(e => { seen = e.at(-1).isIntersecting; if (seen) wake() }).observe(band); onStill.push(v => { if (!v) wake() })
     }
     // the plans come when the wall is near
-    new IntersectionObserver((e, o) => { if (!e.some(x => x.isIntersecting)) return; o.disconnect(); const inside = $('#houses-data'); Promise.all([inside ? Promise.resolve(JSON.parse(inside.textContent)) : fetch('houses.json').then(r => r.json()), new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = root.dataset.atlas })]).then(([d, i]) => { D = d; atlas = i; D.code = Object.fromEntries([...D.letters].map((c, j) => [c, j])); ready() }).catch(e => console.error(e)) }, { rootMargin: '900px' }).observe(root)
+    let asked = false
+    const fetchAll = () => { if (asked) return; asked = true; near.disconnect(); const inside = $('#houses-data'); Promise.all([inside ? Promise.resolve(JSON.parse(inside.textContent)) : fetch('houses.json').then(r => r.json()), new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = root.dataset.atlas })]).then(([d, i]) => { D = d; atlas = i; D.code = Object.fromEntries([...D.letters].map((c, j) => [c, j])); ready() }).catch(e => console.error(e)) }
+    // the houses are there before a reader scrolls to them: shortly after the page has loaded, or at once when the wall is near
+    const near = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) fetchAll() }, { rootMargin: '900px' }); near.observe(root)
+    const soon = () => setTimeout(fetchAll, 300); document.readyState === 'complete' ? soon() : addEventListener('load', soon)
   })
 
 
