@@ -76,22 +76,23 @@ const trip = (() => {
       const g = D.cards[b.dataset.i], el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; n.textContent = x; return n }
       shut(); open = b; b.setAttribute('aria-expanded', 'true'); hide(); const pic = $('img', b).cloneNode(); pic.alt = ''; pic.loading = 'eager'
       const words = document.createElement('div'); words.append(el('b', '', g.name), el('span', '', g.skill), el('span', '', g.body)); if (g.status) words.append(el('em', g.status.toLowerCase(), g.status))
-      if (D.claim && !g.status) { const a = el('a', '', 'Claim a task in this game'); a.href = D.claim + '&title=' + encodeURIComponent('[Proposal] ' + g.name); words.append(a) }
+      if (D.claim && g.status !== 'Built') { const a = el('a', '', 'Claim a task in this game'); a.href = D.claim + '&title=' + encodeURIComponent('[Proposal] ' + g.name); words.append(a) }
       card.replaceChildren(pic, words); card.setAttribute('aria-label', g.name); card.hidden = false
       const r = b.getBoundingClientRect(), o = root.getBoundingClientRect(), w = card.offsetWidth; card.style.left = clamp(r.left - o.left + r.width / 2 - w / 2, 0, o.width - w) + 'px'; card.style.top = r.bottom - o.top + 12 + 'px'
     }
-    games.forEach(b => { const name = D.cards[b.dataset.i].name; b.removeAttribute('title'); b.addEventListener('click', e => { e.stopPropagation(); b === open ? shut() : show(b) }); b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && b !== open) label(b, name) }); b.addEventListener('pointerleave', hide); b.addEventListener('focus', () => { if (b !== open && b.matches(':focus-visible')) label(b, name) }); b.addEventListener('blur', hide) })
+    games.forEach(b => { const name = D.cards[b.dataset.i].name; b.removeAttribute('title'); b.addEventListener('click', e => { e.stopPropagation(); if (b === open) return shut(); show(b); if (!e.detail) $('a', card)?.focus() }); b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && b !== open) label(b, name) }); b.addEventListener('pointerleave', hide); b.addEventListener('focus', () => { if (b !== open && b.matches(':focus-visible')) label(b, name) }); b.addEventListener('blur', hide) })
     document.addEventListener('click', e => { if (open && !card.contains(e.target)) shut() }); document.addEventListener('keydown', e => { if (e.key === 'Escape') shut(true) })
     let wide = innerWidth; addEventListener('resize', () => { if (innerWidth !== wide) { wide = innerWidth; shut() } }) // a phone also reports a new height while it scrolls
     $$('.out img').forEach(i => { const name = i.title; i.removeAttribute('title'); for (const e of ['pointerenter', 'click']) i.addEventListener(e, () => label(i, name)); i.addEventListener('pointerleave', hide) })
     document.addEventListener('click', e => { if (!e.target.closest('.out img, .pole')) hide() }) // on a phone the name stays until the next tap
   })
 
-    // A long band of generated houses, 160 for each of the first five levels. Each is drawn from the plan of the generator, with floors and furniture cut from the rendered houses.
+    // A long band of generated houses, 160 for one level. Each is drawn from the plan of the generator, with floors and furniture cut from the rendered houses.
   start(() => {
     const root = $('#wall'); if (!root) return
-    const band = $('.band', root), move = $('.move', root), sheet = $('#wall-sheet'), ring = $('.ring', root), kinds = $$('.chips button', root), card = $('#house'), big = $('canvas', card), text = $('p', card); let D = null, atlas = null, at = +kinds.find(b => b.getAttribute('aria-pressed') === 'true').dataset.l, on = -1, turn = 0, x = 0, way = -1, seen = false, over = false, q = 0
-    const read = (s, code) => { const [r, t] = s.split(' '), rooms = [], items = []; let i = 0; const next = () => code[r[i++]]; while (i < r.length) { const c = next(), room = { x: Math.floor(c / 6) - 3, y: c % 6 - 1, kind: next(), doors: next(), pieces: [] }; for (let n = next(); n > 0; n--) room.pieces.push([next(), next() * Math.PI / 4, next() / 88 - .5, next() / 88 - .5]); rooms.push(room) } for (i = 0; i < t.length; i += 2) items.push([code[t[i]] / 88 * 7 - 3.5, code[t[i + 1]] / 88 * 6 - 1.5]); const x = rooms.map(r => r.x), y = rooms.map(r => r.y); return { rooms, items, span: [Math.min(...x) - .5, Math.max(...x) + .5, Math.min(...y) - .5, Math.max(...y) + .5] } }
+    const band = $('.band', root), move = $('.move', root), sheet = $('#wall-sheet'), card = $('#house'), big = $('canvas', card), text = $('p', card); let D = null, atlas = null, at = 4, on = -1, turn = 0, x = 0, way = -1, seen = false, over = false, q = 0
+    const read = (s, code) => { const [r, t] = s.split(' '), rooms = [], items = []; let i = 0; const next = () => code[r[i++]]; while (i < r.length) { const c = next(), room = { x: Math.floor(c / 6) - 3, y: c % 6 - 1, kind: next(), doors: next(), pieces: [] }; for (let n = next(); n > 0; n--) room.pieces.push([next(), next() * Math.PI / 4, next() / 88 - .5, next() / 88 - .5]); rooms.push(room) } for (i = 0; i < t.length; i += 2) items.push([code[t[i]] / 88 * 7 - 3.5, code[t[i + 1]] / 88 * 6 - 1.5]); const x = rooms.map(r => r.x), y = rooms.map(r => r.y); const deep = new Map(), line = rooms.filter(r => r.y === -1); line.forEach(r => deep.set(r, 0)); while (line.length) { const r = line.shift(); [[0, 1], [1, 0], [0, -1], [-1, 0]].forEach(([a, b], k) => { const o = r.doors >> k & 1 && rooms.find(o => o.x === r.x + a && o.y === r.y + b); if (o && !deep.has(o)) { deep.set(o, deep.get(r) + 1); line.push(o) } }) }
+      return { rooms, items, deep: Math.max(...deep.values()), doors: rooms.reduce((n, r) => n + [0, 1, 2, 3].filter(k => r.doors >> k & 1).length, 0) / 2, span: [Math.min(...x) - .5, Math.max(...x) + .5, Math.min(...y) - .5, Math.max(...y) + .5] } }
     const draw = (g, h, cx, cy, s, r, items) => { // the middle of the picture, pixels per room, pixels of the screen per pixel
       const T = D.atlas.tile, [x0, x1, y0, y1] = h.span, ox = cx - (x0 + x1) / 2 * s, oy = cy + (y0 + y1) / 2 * s
       for (const m of h.rooms) g.drawImage(atlas, m.kind * T + 1, 1, T - 2, T - 2, ox + (m.x - .5) * s, oy - (m.y + .5) * s, s + .3, s + .3)
@@ -104,13 +105,13 @@ const trip = (() => {
     const fit = (c, w, h, most = 2) => { const r = Math.min(most, devicePixelRatio || 1); c.width = Math.round(w * r); c.height = Math.round(h * r); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.setTransform(r, 0, 0, r, 0, 0); return [g, r] }
     const level = () => D.levels[at], house = i => { const H = level().houses; return H[i].rooms ? H[i] : H[i] = read(H[i], D.code) }, rows = () => +getComputedStyle(root).getPropertyValue('--rows') || 4, cols = () => Math.ceil(160 / rows()), put = () => { move.style.transform = `translateX(${x.toFixed(2)}px)` }, least = () => Math.min(0, band.clientWidth - cols() * q)
     const all = () => { // a few houses at a time, so that the page stays quick
-      const n = rows(), mine = ++turn, L = level(), order = [...Array(160).keys()]; q = band.clientHeight / n; const w = q * cols(); sheet.style.width = w + 'px'; const [g, r] = fit(sheet, w, q * n, Math.min(2, 8000 / w)), s = q * .9 / 6.4; const spot = i => [Math.floor(i / n), i % n]
-      const [a, b] = spot(L.pick); Object.assign(ring.style, { width: q + 'px', height: q + 'px', left: a * q + 'px', top: b * q + 'px' }); x = clamp(band.clientWidth * .5 - (a + .5) * q, least(), 0); way = -1; put(); order.sort((i, j) => Math.abs(spot(i)[0] - a) - Math.abs(spot(j)[0] - a))
+      const n = rows(), mine = ++turn, L = level(), order = [...Array(160).keys()]; q = band.clientHeight / n; const w = q * cols(); sheet.style.width = w + 'px'; const [g, r] = fit(sheet, w, q * n, Math.min(2, 8000 / w)), s = q * .9 / 7.4; const spot = i => [Math.floor(i / n), i % n]
+      const [a, b] = spot(L.pick); x = clamp(band.clientWidth * .5 - (a + .5) * q, least(), 0); way = -1; put(); order.sort((i, j) => Math.abs(spot(i)[0] - a) - Math.abs(spot(j)[0] - a))
       const go = () => { if (mine !== turn) return; for (const t = performance.now(); order.length && performance.now() - t < 20;) { const i = order.shift(), [c, d] = spot(i); draw(g, house(i), (c + .5) * q, (d + .5) * q, s, r) } if (order.length) requestAnimationFrame(go) }; go(); root.classList.add('ready')
     }
     const show = i => {
       if (i === on) return; on = i; const h = house(i), n = rows(); card.hidden = false; const w = big.clientWidth, [g, r] = fit(big, w, w, 3), [x0, x1, y0, y1] = h.span; draw(g, h, w / 2, w / 2, Math.min(w / (x1 - x0 + .1), w / (y1 - y0 + .1)), r, true)
-      text.textContent = (i === level().pick ? 'The one in the benchmark: ' : 'House ' + (i + 1) + ': ') + `${h.rooms.length} rooms, ${h.items.length} items`
+      text.textContent = `Seed ${i}\n${h.doors} doorways, ${h.deep} rooms deep`
       const W = card.offsetWidth, H = card.offsetHeight, a = x + (Math.floor(i / n) + .5) * q, b = i % n * q, room = band.clientWidth
       const side = a + q / 2 + 14 + W < room - 12 ? a + q / 2 + 14 : a - q / 2 - 14 - W; card.style.left = clamp(room < 700 ? a - W / 2 : side, 12, room - W - 12) + 'px'; card.style.top = (room < 700 ? (i % n < n / 2 ? b + q + 8 : b - H - 8) : clamp(b + q / 2 - H / 2, 0, band.clientHeight - H)) + 'px'
     }
@@ -125,7 +126,7 @@ const trip = (() => {
       const bring = i => { const c = Math.floor(i / rows()) * q; if (x + c < 0 || x + c + q > band.clientWidth) { x = clamp(band.clientWidth / 2 - c - q / 2, least(), 0); put() } hide(); show(i) }
       sheet.tabIndex = 0; sheet.addEventListener('focus', () => { if (sheet.matches(':focus-visible')) bring(level().pick) }); sheet.addEventListener('blur', () => { hide(); over = false; wake() }); sheet.addEventListener('keydown', e => { const n = rows(), d = { ArrowLeft: -n, ArrowRight: n, ArrowUp: -1, ArrowDown: 1 }[e.key]; if (!d || on < 0) return; e.preventDefault(); bring(clamp(on + d, 0, 159)) })
       document.addEventListener('pointerdown', e => { if (on >= 0 && !band.contains(e.target)) { hide(); over = false; wake() } }); document.addEventListener('keydown', e => { if (e.key === 'Escape') { hide(); wake() } })
-      kinds.forEach(b => { b.disabled = false; b.addEventListener('click', () => { press(kinds, b); at = +b.dataset.l; hide(); all(); wake() }) }); let w = innerWidth; addEventListener('resize', () => { if (innerWidth !== w) { w = innerWidth; hide(); all() } }); all()
+      let w = innerWidth; addEventListener('resize', () => { if (innerWidth !== w) { w = innerWidth; hide(); all() } }); all()
       new IntersectionObserver(e => { seen = e.at(-1).isIntersecting; if (seen) wake() }).observe(band); onStill.push(v => { if (!v) wake() })
     }
     // the plans come when the wall is near
@@ -137,35 +138,41 @@ const trip = (() => {
   })
 
 
-  // One recorded run on the picture of its house. The strips below it are the timeline, one block for each call.
+  // One long run. The film is the clock: its picture gives the time in the run and the call, and the map, the words, and the strip follow.
   start(() => {
-    const root = $('#trip'), D = JSON.parse($('#runs-data').textContent), pic = $('.ground img', root), svg = $('.ground svg', root), list = $('.calls', root), clock = $('.clock', root), money = $('.money', root), name = $('.lv', root), rows = $$('.strips button', root), toggle = $('#trip-play')
-    let l = 4, L = D.levels[l], n = L.calls.length, f = 1, playing = false, last = 0, at = -1, N = null, fresh = true, inView = false, held = false
-    const lines = $$('li', list).length, set = (c, on) => { if (c.classList.contains('off') === on) c.classList.toggle('off', !on) }
-    const words = (li, c) => { const k = document.createElement('code'); k.textContent = D.tools[c[0]]; li.replaceChildren(k, ' ' + (c[0] < 2 ? 'at ' : '') + c[6]) }
-    const build = () => { svg.innerHTML = trip.scene(L, trip.state(L, n, f)); N = { fog: $$('.fog rect', svg), under: $('.under', svg), alone: $('.alone', svg), pushed: $('.pushed', svg), things: $$('.things circle', svg), paid: $$('.paid g', svg), rooms: L.rooms.flatMap((r, i) => r[2] ? [i] : []), wagon: $('.wagon', svg), bot: $('.bot', svg), load: 0 }; const old = $$('circle', N.wagon).length; N.load = old; const h = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); h.setAttribute('cx', 34); h.setAttribute('r', 8); h.setAttribute('class', 'held off'); N.bot.append(h); N.held = h; at = -1 }
-    const paint = () => {
-      const s = trip.state(L, n, f); N.fog.forEach((r, i) => { if (r.classList.contains('lit') !== s.seen.has(i)) r.classList.toggle('lit') }); N.under.setAttribute('d', s.alone + s.pushed); N.alone.setAttribute('d', s.alone); N.pushed.setAttribute('d', s.pushed); N.things.forEach((c, i) => set(c, !s.taken.has(i))); N.paid.forEach((c, i) => set(c, s.paid.includes(N.rooms[i])))
-      if (N.load !== s.load.length) { $$('circle', N.wagon).forEach(c => c.remove()); s.load.forEach((_, i) => { const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle'), [x, y] = trip.spot(i); c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', 5); N.wagon.append(c) }); N.load = s.load.length }
-      N.wagon.setAttribute('transform', `translate(${s.cx.toFixed(1)} ${s.cy.toFixed(1)}) rotate(${(-s.ca).toFixed(1)})`); N.bot.setAttribute('transform', `translate(${s.x.toFixed(1)} ${s.y.toFixed(1)}) rotate(${(-s.a).toFixed(1)})`); set(N.held, s.hand >= 0); clock.textContent = trip.clock(s.clock)
-      const bar = $('.rest', rows[l]); bar.style.left = (n - 1 + f) / L.calls.length * 100 + '%'
-      if (at === n) return; at = n; const first = Math.max(0, n - lines), show = L.calls.slice(first, n); while (list.children.length > show.length) list.firstChild.remove(); while (list.children.length < show.length) list.append(document.createElement('li')); show.forEach((c, i) => words(list.children[i], c))
-      const b = document.createElement('b'); b.textContent = usd(s.money); money.replaceChildren('Delivered ', b, `, ${s.paid.length} of ${N.rooms.length} platforms`)
+    const root = $('#trip'), D = JSON.parse($('#runs-data').textContent), F = JSON.parse($('#first-data').textContent), L = D.levels[4], calls = L.calls, eye = $('#eye'), svg = $('.ground svg', root), strip = $('#strip'), rest = $('.rest', strip), toggle = $('#eye-play'), now = $('.now', root), clock = $('.clock', root), nth = $('.nth', root), money = $('.money', root)
+    const last = F.t.length - 1, first = calls.map(() => -1), NS = 'http://www.w3.org/2000/svg', set = (c, on) => { if (c.classList.contains('off') === on) c.classList.toggle('off', !on) }; F.call.forEach((c, i) => { if (first[c] < 0) first[c] = i }); for (let c = calls.length - 1, i = last; c >= 0; c--) first[c] < 0 ? first[c] = i : i = first[c]
+    const until = c => c + 1 < calls.length ? Math.max(first[c], first[c + 1] - 1) : last, spotAt = i => [F.robot[i * 3], F.robot[i * 3 + 1]]
+    const way = (c, to) => { let [x, y] = spotAt(Math.max(0, first[c] - 1)), s = `M${x} ${y}`; for (let i = first[c]; i <= to; i++) { const [a, b] = spotAt(i); if (i === to || Math.hypot(a - x, b - y) > 5) { s += `L${a} ${b}`; x = a; y = b } } return s }, done = []
+    const whole = c => done[c] ??= way(c, until(c))
+    let N = null, at = -1, half = false, want = null, fresh = true, ended = false, seen = false, old = ['', '']
+    const build = () => { svg.innerHTML = trip.scene(L, trip.state(L, 1, 0)); N = { fog: $$('.fog rect', svg), under: $('.under', svg), alone: $('.alone', svg), pushed: $('.pushed', svg), things: $$('.things circle', svg), paid: $$('.paid g', svg), rooms: L.rooms.flatMap((r, i) => r[2] ? [i] : []), wagon: $('.wagon', svg), bot: $('.bot', svg), load: 0 }; const h = document.createElementNS(NS, 'circle'); h.setAttribute('cx', 34); h.setAttribute('r', 8); h.setAttribute('class', 'held off'); N.bot.append(h); N.held = h; root.classList.add('moving') }
+    const paint = i => {
+      if (!N) build(); const c = F.call[i], begin = c ? calls[c - 1][1] : 22, f = clamp((F.t[i] - begin) / Math.max(1, calls[c][1] - begin), 0, 1)
+      if (c !== at || (f > .4) !== half) {
+        if (c !== at) { old = ['', '']; for (let k = 0; k < c; k++) old[calls[k][4] ? 1 : 0] += whole(k); const code = document.createElement('code'), words = document.createElement('span'); code.textContent = D.tools[calls[c][0]]; words.textContent = (calls[c][0] < 2 ? 'at ' : '') + calls[c][6]; now.replaceChildren(code, words); nth.textContent = `${c + 1} of ${calls.length}`; strip.setAttribute('aria-valuenow', c + 1); strip.setAttribute('aria-valuetext', `Call ${c + 1}: ${code.textContent} ${words.textContent}`) }
+        at = c; half = f > .4; const s = trip.state(L, c + 1, half ? .5 : 0); N.fog.forEach((r, k) => r.classList.toggle('lit', s.seen.has(k))); N.things.forEach((x, k) => set(x, !s.taken.has(k))); N.paid.forEach((x, k) => set(x, s.paid.includes(N.rooms[k]))); set(N.held, s.hand >= 0); money.textContent = usd(s.money)
+        if (N.load !== s.load.length) { $$('circle', N.wagon).forEach(x => x.remove()); s.load.forEach((_, k) => { const x = document.createElementNS(NS, 'circle'), [a, b] = trip.spot(k); x.setAttribute('cx', a); x.setAttribute('cy', b); x.setAttribute('r', 5); N.wagon.append(x) }); N.load = s.load.length }
+      }
+      const line = way(c, i), push = calls[c][4] ? 1 : 0; N.alone.setAttribute('d', old[0] + (push ? '' : line)); N.pushed.setAttribute('d', old[1] + (push ? line : '')); N.under.setAttribute('d', old[0] + old[1] + line)
+      const put = (el, a, k) => el.setAttribute('transform', `translate(${a[k]} ${a[k + 1]}) rotate(${-a[k + 2]})`); put(N.bot, F.robot, i * 3); put(N.wagon, F.cart, i * 3); clock.textContent = trip.clock(F.t[i]); rest.style.left = (c + f) / calls.length * 100 + '%'
     }
-    const lasts = () => clamp((L.calls[n - 1][1] - (n > 1 ? L.calls[n - 2][1] : 22)) / 330, .1, .6)
-    const tick = t => { if (!playing) return; let d = Math.min(.1, (t - last) / 1000); last = t; while (d > 0) { const whole = lasts(), left = (1 - f) * whole; if (d < left) { f += d / whole; break } d -= left; if (n === L.calls.length) { f = 1; play(false); break } n++; f = 0 } paint(); if (playing) requestAnimationFrame(tick) }
-    const play = v => { if (v === playing) return; if (v && n === L.calls.length && f === 1) { n = 1; f = 0 } playing = v; toggle.textContent = v ? 'Pause' : 'Play'; if (v) { fresh = false; root.classList.add('moving'); last = performance.now(); requestAnimationFrame(tick) } }
-    const level = i => { if (i === l) return; l = i; L = D.levels[l]; press(rows, rows[l]); name.textContent = 'Level ' + (l + 1); pic.src = pic.dataset['h' + (l + 1)] || pic.src.replace(/house-\d/, 'house-' + (l + 1)); n = 1; f = 0; build() }
-    rows.forEach((b, i) => {
-      const strip = $('.strip', b), call = e => { const r = strip.getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width, 0, .9999) * D.levels[i].calls.length }, go = e => { const c = call(e); level(i); root.classList.add('moving'); fresh = false; n = Math.floor(c) + 1; f = c - Math.floor(c); paint() }; let drag = false
-      strip.addEventListener('pointerdown', e => { if (e.button) return; drag = true; held = playing; play(false); strip.setPointerCapture(e.pointerId); go(e) })
-      strip.addEventListener('pointermove', e => { if (drag) go(e); else if (e.pointerType === 'mouse') { const k = Math.floor(call(e)), c = D.levels[i].calls[k], r = strip.getBoundingClientRect(); label({ getBoundingClientRect: () => ({ left: e.clientX, width: 0, top: r.top, bottom: r.bottom }) }, `Call ${k + 1}, ${trip.clock(c[1])}: ${D.tools[c[0]]} ${c[0] < 2 ? 'at ' : ''}${c[6]}`) } })
-      for (const v of ['pointerup', 'pointercancel']) strip.addEventListener(v, () => { if (drag) { drag = false; if (held) play(true) } }); strip.addEventListener('pointerleave', hide)
-      b.addEventListener('click', e => { if (e.detail && strip.contains(e.target)) return; play(false); if (i !== l) level(i); else { n = 1; f = 0; build() } paint(); play(true) })
-    })
-    toggle.hidden = false; toggle.addEventListener('click', () => { held = false; play(!playing) }); build(); let auto = false
-    new IntersectionObserver(e => { inView = e.at(-1).isIntersecting; if (inView && !still && (fresh || auto)) { auto = false; play(true) } else if (!inView && playing) { auto = true; play(false) } }, { threshold: .3 }).observe($('.ground', root))
-    onStill.push(v => { if (v && playing) { play(false); auto = false } })
+    const picture = () => clamp(Math.round((want ?? eye.currentTime) * F.fps), 0, last)
+    const smooth = () => { paint(picture()); if (!eye.paused) requestAnimationFrame(smooth) }
+    const play = () => unpack(eye, () => { fresh = false; eye.preload = 'auto'; eye.play().catch(() => {}) }), shown = () => { toggle.setAttribute('aria-pressed', String(eye.paused)); toggle.setAttribute('aria-label', eye.paused ? 'Play the run' : 'Pause the run') }
+    const seek = c => { want = clamp((first[clamp(c, 0, calls.length - 1)] + .5) / F.fps, 0, last / F.fps); paint(picture()); const go = () => { if (want === null) return; eye.currentTime = want }; unpack(eye, () => { eye.readyState >= 1 ? go() : (eye.addEventListener('loadedmetadata', go, { once: true }), eye.preload = 'auto', eye.load()) }) }
+    eye.controls = false; eye.muted = true; toggle.hidden = false; shown(); eye.addEventListener('play', () => { shown(); requestAnimationFrame(smooth) }); eye.addEventListener('pause', shown); eye.addEventListener('seeked', () => { want = null; if (eye.paused) paint(picture()) })
+    const flip = () => { ended = !eye.paused; eye.paused ? play() : eye.pause() }; toggle.addEventListener('click', flip); eye.addEventListener('click', flip)
+    // the strip: a click or a drag goes to a call, and the arrow keys go from call to call
+    const call = e => { const r = strip.getBoundingClientRect(); return Math.floor(clamp((e.clientX - r.left) / r.width, 0, .9999) * calls.length) }; let drag = false, held = false
+    strip.addEventListener('pointerdown', e => { if (e.button) return; drag = true; held = !eye.paused || fresh; eye.pause(); hide(); strip.setPointerCapture(e.pointerId); seek(call(e)) })
+    strip.addEventListener('pointermove', e => { const c = call(e); if (drag) { if (c !== at) seek(c) } else if (e.pointerType === 'mouse') { const r = strip.getBoundingClientRect(); label({ getBoundingClientRect: () => ({ left: e.clientX, width: 0, top: r.top, bottom: r.bottom }) }, `Call ${c + 1}: ${D.tools[calls[c][0]]} ${calls[c][0] < 2 ? 'at ' : ''}${calls[c][6]}`) } })
+    for (const v of ['pointerup', 'pointercancel']) strip.addEventListener(v, () => { if (drag) { drag = false; if (held) play() } }); strip.addEventListener('pointerleave', hide)
+    strip.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -20, PageUp: 20 }[e.key], to = e.key === 'Home' ? 0 : e.key === 'End' ? calls.length - 1 : d ? Math.max(0, at) + d : null; if (to === null) return; e.preventDefault(); ended = true; eye.pause(); seek(to) })
+    new IntersectionObserver((e, o) => { if (e.some(x => x.isIntersecting)) { o.disconnect(); unpack(eye, () => { if (!still) eye.preload = 'auto' }) } }, { rootMargin: '900px' }).observe(eye)
+    new IntersectionObserver(e => { seen = e.at(-1).isIntersecting; if (seen && !still && !ended) play(); else if (!seen && !eye.paused) eye.pause() }, { threshold: .35 }).observe(eye)
+    document.addEventListener('visibilitychange', () => { if (document.hidden) eye.pause(); else if (seen && !still && !ended && !fresh) play() })
+    onStill.push(v => { if (v) eye.pause(); else if (seen && !ended) play() })
   })
 
   // The example opens with a button, with a link into it, and when the browser finds a word inside
