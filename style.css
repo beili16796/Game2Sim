@@ -455,4 +455,5 @@ footer a { color: var(--ink) }
   footer ul { columns: 1 }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } * { transition: none !important } .cols.run .col, .slide { animation-play-state: paused } }
+@media (max-height: 520px) { .cinema video { width: min(100vw, 100vh * 16 / 9); width: min(100vw, 100dvh * 16 / 9); border-radius: 0 } } /* a phone on its side */
 @media print { * { -webkit-print-color-adjust: exact; print-color-adjust: exact } .bar, button.still, .btn, .chips, .cover, .cinema { display: none } .press, .six { display: grid; grid-template-columns: 1fr 1fr; margin-inline: 0; padding-inline: 0; overflow: visible } .press img { height: 200px } main > .join { background: none; color: #000 } section, li, figure { break-inside: avoid } }
