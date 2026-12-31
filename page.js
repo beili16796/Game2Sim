@@ -55,13 +55,11 @@ const reel = (() => {
     const when = e => first + Math.min(Math.ceil((e[0] - from) * rate), moving - 1), here = L.events.filter(e => e[0] > from && e[0] < to + .1 && when(e) <= i), past = L.events.filter(e => e[0] <= from)
     // new money counts up for a moment
     const sum = kind => past.filter(e => e[1] === kind).reduce((a, e) => a + e[2], 0) + here.filter(e => e[1] === kind).reduce((a, e) => a + e[2] * (whole ? 1 : Math.min(1, (i - when(e) + 1) / (R.fps * .4))), 0)
-    return { shot: k, level, view, words, time, here, lines: [...past, ...here].reverse(), paid: sum('paid'), lost: sum('lost'), health: Math.max(0, Math.round(100 - sum('hurt'))), over: i >= first + moving - 1 && L.seconds - to < .2 }
+    return { shot: k, level, view, words, time, here, paid: sum('paid'), lost: sum('lost'), health: Math.max(0, Math.round(100 - sum('hurt'))), over: i >= first + moving - 1 && L.seconds - to < .2 }
   }
-  const end = L => [L.won ? 'Level won' : 'Level lost', L.score + ' of 100']
-  // the words of a state, as [class, big, small]
-  const pops = (L, s) => [...s.here.map(e => [e[1], sign(e)]), ...(s.over ? [[L.won ? 'won' : 'over', end(L)[0]]] : [])]
-  const log = (L, s, most) => [...(s.over ? [[L.won ? 'paid' : 'lost', ...end(L)]] : []), ...s.lines.map(e => [e[1], sign(e), e[3]])].slice(0, most)
-  return { usd, clock, at, pops, log }
+  // what pops up on the picture, as [class, words]
+  const pops = (L, s) => [...s.here.map(e => [e[1], sign(e)]), ...(s.over ? [[L.won ? 'won' : 'over', L.won ? 'Level won' : 'Level lost']] : [])]
+  return { usd, clock, at, pops }
 })()
 
 
@@ -161,20 +159,19 @@ const reel = (() => {
 
   // The short film. Its picture says which moment of which run it shows, and the board and the numbers on the film follow.
   start(() => {
-    const root = $('#reel'), R = JSON.parse($('#reel-data').textContent), film = $('#show'), eye = $('.eye', root), toggle = $('#show-play'), acts = $$('.acts button', root), bars = acts.map(b => $('s', b)), box = k => $('.' + k, root), view = box('view'), say = box('say'), pops = box('pops'), clock = box('clock'), log = box('log'), paid = $('.tally .paid', root), lost = $('.tally .lost', root), health = box('health'), life = box('life'), due = box('due'), [fill, blood] = $$('.gauge i', root), place = $('.board h3', root), nth = $('.pace span', root)
+    const root = $('#reel'), R = JSON.parse($('#reel-data').textContent), film = $('#show'), eye = $('.eye', root), toggle = $('#show-play'), acts = $$('.acts button', root), bars = acts.map(b => $('s', b)), box = k => $('.' + k, root), say = box('say'), pops = box('pops'), clock = box('clock'), paid = $('.tally .paid', root), lost = $('.tally .lost', root), health = box('health'), life = box('life'), due = box('quota'), run = $('.tally .due', root), [fill, blood] = $$('.gauge i', root), place = $('.board h3', root)
     const spans = R.levels.map((_, i) => { const s = R.shots.filter(v => v[0] === i); return [s[0][2], s.at(-1)[2] + s.at(-1)[3]] }), put = (el, t) => { if (el.textContent !== t) el.textContent = t }
-    const line = (tag, k, ...t) => { const n = document.createElement(tag); n.className = k; t.length > 1 ? n.append(...t.map((x, i) => { const e = document.createElement(i ? 'span' : 'b'); e.textContent = x; return e })) : n.textContent = t[0]; return n }
-    let key = '', shown = '', seen = false, ended = false, want = null
+    const line = (tag, k, t) => { const n = document.createElement(tag); n.className = k; n.textContent = t; return n }
+    let key = '', seen = false, ended = false, want = null
     const paint = i => {
       const s = reel.at(R, i, film.paused), L = R.levels[s.level], now = [s.shot, s.here.length, s.over].join()
       if (now !== key) {
-        const list = reel.pops(L, s), same = key.split(',')[0] === String(s.shot); key = now; put(view, s.view ? 'From outside' : 'Robot’s view'); put(say, s.words); put(place, L.place); put(nth, 'Level ' + L.n); put(due, 'of ' + usd(L.quota))
+        const list = reel.pops(L, s), same = key.split(',')[0] === String(s.shot); key = now; put(say, s.words); put(place, L.place); put(run, 'of ' + reel.clock(L.seconds)); put(due, 'of ' + usd(L.quota))
         const had = same ? pops.childElementCount : 0; if (!same) pops.replaceChildren(); list.slice(had).forEach(([k, t]) => pops.append(line('b', k, t)))
         if (list.slice(had).some(p => p[0] === 'lost' || p[0] === 'hurt') && !calm) { $('.hit', eye)?.remove(); eye.append(line('i', 'hit', '')) }
-        const rows = reel.log(L, s, 5), text = rows.join('|'); if (text !== shown) { shown = text; log.replaceChildren(...rows.map(r => line('li', ...r))) }
         acts.forEach((b, k) => k === s.level ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'))
       }
-      put(clock, reel.clock(s.time) + ' of ' + reel.clock(L.seconds)); put(paid, usd(s.paid)); put(lost, (s.lost ? '−' : '') + usd(s.lost)); put(health, String(s.health)); fill.style.width = Math.min(1, s.paid / L.quota) * 100 + '%'; blood.style.width = s.health + '%'; life.classList.toggle('low', s.health < 35); paid.classList.toggle('none', !s.paid); lost.classList.toggle('none', !s.lost)
+      put(clock, reel.clock(s.time)); put(paid, usd(s.paid)); put(lost, (s.lost ? '−' : '') + usd(s.lost)); put(health, String(s.health)); fill.style.width = Math.min(1, s.paid / L.quota) * 100 + '%'; blood.style.width = s.health + '%'; life.classList.toggle('low', s.health < 35); paid.classList.toggle('none', !s.paid); lost.classList.toggle('none', !s.lost)
       bars.forEach((b, k) => { b.style.transform = `scaleX(${clamp((i - spans[k][0]) / (spans[k][1] - spans[k][0]), 0, 1)})` })
     }
     const picture = () => clamp(Math.floor((want ?? film.currentTime) * R.fps + .01), 0, R.count - 1), smooth = () => { paint(picture()); if (!film.paused) requestAnimationFrame(smooth) }
