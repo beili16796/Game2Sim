@@ -75,12 +75,14 @@ h1 { font-size: min(17.4vw, 13vw + 24px, 184px); letter-spacing: -.06em; line-he
 /* the film over the page */
 .cinema { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgba(6, 8, 11, .95); overflow: hidden }
 .cinema[open] { display: grid; place-items: center }
+.cinema:not([open]) { display: none }
 .cinema::backdrop { background: none }
 .cinema video { width: min(100vw - 2 * var(--gut), (100vh - 136px) * 16 / 9); height: auto; aspect-ratio: 16 / 9; border-radius: var(--r); background: #000 }
 .shut { position: absolute; right: clamp(10px, 1.4vw, 20px); top: 10px; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, .16); color: #fff }
 .shut:hover { background: var(--blue) }
 .shut svg { width: 24px; height: 24px }
 .cinema :focus-visible { outline-color: #fff }
+.cinema video:focus-visible { outline: 0 } /* Safari draws the ring even after a tap */
 html:has(.cinema[open]) { overflow: hidden }
 
 /* the opening picture */

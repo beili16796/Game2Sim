@@ -81,12 +81,16 @@ const reel = (() => {
   // The film, with its sound. It opens over the page, and everything behind it stands still until it is closed. #watch opens it too.
   start(() => {
     const box = $('#cinema'), film = $('video', box), link = $('#watch'); if (!box.showModal) return // then the link opens the file itself
-    let was = still
-    const open = () => { if (box.open) return; was = still; hush(true); box.showModal(); unpack(film, () => { film.preload = 'auto'; if (box.open) film.play().catch(() => {}) }) }
+    let was = still, from = null
+    // a phone or a slow line gets the lighter film
+    const net = navigator.connection; if (film.hasAttribute('src') && (Math.min(screen.width, screen.height) <= 500 || net?.saveData || net?.downlink < 5)) film.src = film.dataset.light
+    // load() inside the click lets Safari play a packed film that arrives later
+    const open = () => { if (box.open) return; was = still; hush(true); box.showModal(); if (!film.hasAttribute('src')) film.load(); unpack(film, () => { film.preload = 'auto'; if (box.open) film.play().catch(() => {}) }) }
     link.setAttribute('aria-haspopup', 'dialog'); link.addEventListener('click', e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); open() })
-    $('.shut', box).addEventListener('click', () => box.close()); box.addEventListener('click', e => { if (e.target === box) box.close() })
+    $('.shut', box).addEventListener('click', () => box.close()); box.addEventListener('pointerdown', e => { from = e.target }); box.addEventListener('click', e => { if (e.target === box && from === box) box.close() }) // a drag on the time line may end beside the film
+    film.addEventListener('play', () => { if (!box.open && document.pictureInPictureElement !== film) film.pause() }) // the play key of a keyboard
     box.addEventListener('close', () => { film.pause(); hush(was); if (location.hash === '#watch') history.replaceState(null, '', location.pathname + location.search) })
-    const hash = () => { if (location.hash === '#watch') open() }; addEventListener('hashchange', hash); hash()
+    const hash = () => { location.hash === '#watch' ? open() : box.close() }; addEventListener('hashchange', hash); hash()
   })
 
   // From a motion to the score: three games
