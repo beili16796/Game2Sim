@@ -159,14 +159,14 @@ const reel = (() => {
 
   // The short film. Its picture says which moment of which run it shows, and the board and the numbers on the film follow.
   start(() => {
-    const root = $('#reel'), R = JSON.parse($('#reel-data').textContent), film = $('#show'), eye = $('.eye', root), toggle = $('#show-play'), acts = $$('.acts button', root), bars = acts.map(b => $('s', b)), box = k => $('.' + k, root), say = box('say'), pops = box('pops'), clock = box('clock'), paid = $('.tally .paid', root), lost = $('.tally .lost', root), health = box('health'), life = box('life'), due = box('quota'), run = $('.tally .due', root), [fill, blood] = $$('.gauge i', root), place = $('.board h3', root)
+    const root = $('#reel'), R = JSON.parse($('#reel-data').textContent), film = $('#show'), eye = $('.eye', root), toggle = $('#show-play'), acts = $$('.acts button', root), bars = acts.map(b => $('s', b)), box = k => $('.' + k, root), say = box('say'), pops = box('pops'), clock = box('clock'), paid = $('.tally .paid', root), lost = $('.tally .lost', root), health = box('health'), life = box('life'), due = box('quota'), [fill, blood] = $$('.gauge i', root), place = $('.board h3', root)
     const spans = R.levels.map((_, i) => { const s = R.shots.filter(v => v[0] === i); return [s[0][2], s.at(-1)[2] + s.at(-1)[3]] }), put = (el, t) => { if (el.textContent !== t) el.textContent = t }
     const line = (tag, k, t) => { const n = document.createElement(tag); n.className = k; n.textContent = t; return n }
     let key = '', seen = false, ended = false, want = null
     const paint = i => {
       const s = reel.at(R, i, film.paused), L = R.levels[s.level], now = [s.shot, s.here.length, s.over].join()
       if (now !== key) {
-        const list = reel.pops(L, s), same = key.split(',')[0] === String(s.shot); key = now; put(say, s.words); put(place, L.place); put(run, 'of ' + reel.clock(L.seconds)); put(due, 'of ' + usd(L.quota))
+        const list = reel.pops(L, s), same = key.split(',')[0] === String(s.shot); key = now; put(say, s.words); put(place, L.place); put(due, 'of ' + usd(L.quota))
         const had = same ? pops.childElementCount : 0; if (!same) pops.replaceChildren(); list.slice(had).forEach(([k, t]) => pops.append(line('b', k, t)))
         if (list.slice(had).some(p => p[0] === 'lost' || p[0] === 'hurt') && !calm) { $('.hit', eye)?.remove(); eye.append(line('i', 'hit', '')) }
         acts.forEach((b, k) => k === s.level ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'))
