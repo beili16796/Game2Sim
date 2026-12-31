@@ -11,12 +11,30 @@
   // arrived in full. A film is unpacked when it comes near the screen, and what has to follow waits for it.
   const here = new Set(), waiting = new Map()
   window.filmIn = name => { here.add(name); const go = waiting.get(name); waiting.delete(name); if (go) go() }
+  const packed = v => !v.hasAttribute('src') && !v.firstElementChild
   const unpack = (v, then = () => {}) => {
-    const name = v.dataset.film; if (v.hasAttribute('src')) return then()
+    const name = v.dataset.film; if (!packed(v)) return then()
     if (!here.has(name)) { waiting.set(name, () => unpack(v, then)); return }
     const box = document.getElementById('film-' + name), s = atob(box.textContent.trim()), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i)
     box.remove(); v.src = URL.createObjectURL(new Blob([b], { type: 'video/mp4' })); then()
   }
+
+  // What a reader sees first is loaded first. All the rest waits until the film of the opening picture has arrived or the reader
+  // has moved past it. after(f) runs f then. nearby(...) runs f for each element that is on the screen, and after that moment
+  // also for those that come within the margin.
+  let free = false; const queue = [], after = f => { free ? f() : queue.push(f) }, release = () => { if (free) return; free = true; queue.splice(0).forEach(start) }
+  const nearby = (all, margin, f) => { const left = new Set(all), look = m => { const o = new IntersectionObserver(l => l.forEach(e => { if (e.isIntersecting) { o.unobserve(e.target); if (left.delete(e.target)) f(e.target) } }), { rootMargin: m }); left.forEach(v => o.observe(v)) }; look('0px'); after(() => look(margin)) }
+  start(() => {
+    const v = $('.hero video'), full = () => { const b = v.buffered; if (v.duration && b.length && b.end(b.length - 1) > v.duration - .3) release() }
+    for (const e of ['progress', 'suspend', 'canplaythrough', 'timeupdate']) v.addEventListener(e, full)
+    new IntersectionObserver((l, o) => { if (!l.at(-1).isIntersecting) { o.disconnect(); release() } }).observe(v)
+    const last = () => setTimeout(release, calm || packed(v) ? 0 : 12000); document.readyState === 'complete' ? last() : addEventListener('load', last)
+  })
+  // a film that is stopped with the button, or because the film with sound is open, leaves the line to the others
+  const idle = v => { v.pause(); if (v.preload === 'auto') v.preload = 'metadata' }
+  nearby($$('video[data-poster]'), '1400px', v => { v.poster = v.dataset.poster })
+  // a browser that stumbles over a newer format gets the old one, and goes on if the film was playing (by then it counts as paused)
+  $$('video').forEach(v => { let on = false; v.addEventListener('play', () => { on = true }); v.addEventListener('pause', () => { on = false }); v.addEventListener('error', () => { const s = v.lastElementChild, go = on; if (!s || v.hasAttribute('src')) return; v.src = s.src; if (go) v.play().catch(() => {}) }) })
 
   // Drawing one recorded run on the picture of its house. Used by the build for the still picture, and by the page for the moving one.
 const trip = (() => {
@@ -66,16 +84,20 @@ const reel = (() => {
   // Silent loops play while they are on the screen. One button in the opening picture stops everything that moves.
   let still = calm, hush = () => {}; const onStill = []
   start(() => {
-    const films = $$('video.loop'), seen = new Set(), sync = v => { if (seen.has(v) && !still && document.visibilityState === 'visible') { v.preload = 'auto'; v.play().catch(() => {}) } else v.pause() }
+    // the columns of screenshots run on without a seam, the middle one downwards. Those that show now, or will soon, are loaded first
+    const cols = $('.cols'), get = i => { if (i.dataset.src) { i.src = i.dataset.src; delete i.dataset.src } }
+    $$('.col').forEach(c => c.append(...[...c.children].map(i => { const k = i.cloneNode(); k.setAttribute('aria-hidden', 'true'); return k }))); cols.classList.add('run'); const box = cols.getBoundingClientRect()
+    $$('img', cols).filter(i => { const r = i.getBoundingClientRect(); return r.bottom > box.top - 180 && r.top < box.bottom + 180 }).forEach(get); after(() => $$('img', cols).forEach(get))
+    // the opening film comes after them; its picture stands there until then
+    let go = false; const shots = Promise.race([Promise.all($$('.cols img[src]').map(i => i.decode().catch(() => {}))), new Promise(r => setTimeout(r, 2500))]).then(() => { go = true })
+    const films = $$('video.loop'), seen = new Set(), sync = v => { if (go && seen.has(v) && !still && document.visibilityState === 'visible') { v.preload = 'auto'; v.play().catch(() => {}) } else still ? idle(v) : v.pause() }
     films.forEach(v => { v.controls = false; v.muted = true; v.addEventListener('click', () => { if (still) v.paused ? v.play().catch(() => {}) : v.pause() }) })
-    const near = new IntersectionObserver(l => l.forEach(e => { if (e.isIntersecting) { near.unobserve(e.target); unpack(e.target, () => sync(e.target)) } }), { rootMargin: '600px' })
+    nearby(films, '900px', v => unpack(v, () => shots.then(() => { if (!still) v.preload = 'auto'; sync(v) })))
     const on = new IntersectionObserver(l => l.forEach(e => { e.isIntersecting ? seen.add(e.target) : seen.delete(e.target); sync(e.target) }), { threshold: .15 })
-    films.forEach(v => { near.observe(v); on.observe(v) })
+    films.forEach(v => on.observe(v))
     document.addEventListener('visibilitychange', () => films.forEach(sync))
     const b = $('#still'), set = v => { still = v; b.setAttribute('aria-pressed', String(v)); b.setAttribute('aria-label', v ? 'Play all moving pictures' : 'Pause all moving pictures'); document.documentElement.classList.toggle('still', v); films.forEach(sync); onStill.forEach(f => f(v)) }
     b.hidden = false; b.addEventListener('click', () => set(!still)); set(still); hush = set
-    // the columns of screenshots run on without a seam
-    $$('.col').forEach(c => c.append(...[...c.children].map(i => { const k = i.cloneNode(); k.setAttribute('aria-hidden', 'true'); return k }))); $('.cols').classList.add('run')
   })
 
   // The film, with its sound. It opens over the page, and everything behind it stands still until it is closed. #watch opens it too.
@@ -83,10 +105,10 @@ const reel = (() => {
     const box = $('#cinema'), film = $('video', box), link = $('#watch'); if (!box.showModal) return // then the link opens the file itself
     let was = still, from = null
     // a phone or a slow line gets the lighter film
-    const net = navigator.connection; if (film.hasAttribute('src') && (Math.min(screen.width, screen.height) <= 500 || net?.saveData || net?.downlink < 5)) film.src = film.dataset.light
+    const net = navigator.connection; if (!packed(film) && (Math.min(screen.width, screen.height) <= 500 || net?.saveData || net?.downlink < 5)) film.src = film.dataset.light
     // load() inside the click lets Safari play a packed film that arrives later
-    const open = () => { if (box.open) return; was = still; hush(true); box.showModal(); if (!film.hasAttribute('src')) film.load(); unpack(film, () => { film.preload = 'auto'; if (box.open) film.play().catch(() => {}) }) }
-    link.setAttribute('aria-haspopup', 'dialog'); link.addEventListener('click', e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); open() })
+    const open = () => { if (box.open) return; was = still; hush(true); box.showModal(); film.poster ||= film.dataset.poster; if (packed(film)) film.load(); unpack(film, () => { film.preload = 'auto'; if (box.open) film.play().catch(() => {}) }) }
+    link.setAttribute('aria-haspopup', 'dialog'); link.addEventListener('pointerenter', () => { if (!packed(film) && film.preload === 'none') film.preload = 'metadata' }, { once: true }); link.addEventListener('click', e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); open() })
     $('.shut', box).addEventListener('click', () => box.close()); box.addEventListener('pointerdown', e => { from = e.target }); box.addEventListener('click', e => { if (e.target === box && from === box) box.close() }) // a drag on the time line may end beside the film
     film.addEventListener('play', () => { if (!box.open && document.pictureInPictureElement !== film) film.pause() }) // the play key of a keyboard
     box.addEventListener('close', () => { film.pause(); hush(was); if (location.hash === '#watch') history.replaceState(null, '', location.pathname + location.search) })
@@ -165,10 +187,9 @@ const reel = (() => {
     }
     // the plans come when the wall is near
     let asked = false
-    const fetchAll = () => { if (asked) return; asked = true; near.disconnect(); const inside = $('#houses-data'); Promise.all([inside ? Promise.resolve(JSON.parse(inside.textContent)) : fetch('houses.json').then(r => r.json()), new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = root.dataset.atlas })]).then(([d, i]) => { D = d; atlas = i; D.code = Object.fromEntries([...D.letters].map((c, j) => [c, j])); ready() }).catch(e => console.error(e)) }
-    // the houses are there before a reader scrolls to them: shortly after the page has loaded, or at once when the wall is near
-    const near = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) fetchAll() }, { rootMargin: '900px' }); near.observe(root)
-    const soon = () => setTimeout(fetchAll, 300); document.readyState === 'complete' ? soon() : addEventListener('load', soon)
+    const fetchAll = () => { if (asked) return; asked = true; const inside = $('#houses-data'); Promise.all([inside ? Promise.resolve(JSON.parse(inside.textContent)) : fetch('houses.json').then(r => r.json()), new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = root.dataset.atlas })]).then(([d, i]) => { D = d; atlas = i; D.code = Object.fromEntries([...D.letters].map((c, j) => [c, j])); ready() }).catch(e => console.error(e)) }
+    // the houses are there before a reader scrolls to them: shortly after the opening picture, or at once when the wall is on the screen
+    nearby([root], '900px', fetchAll); after(() => setTimeout(fetchAll, 300))
   })
 
 
@@ -195,10 +216,10 @@ const reel = (() => {
     film.addEventListener('play', () => { label(); requestAnimationFrame(smooth) }); film.addEventListener('pause', label); film.addEventListener('seeked', () => { want = null; if (film.paused) paint(picture()) })
     const flip = () => { ended = !film.paused; film.paused ? play() : film.pause() }; toggle.addEventListener('click', flip); film.addEventListener('click', flip)
     acts.forEach((b, k) => b.addEventListener('click', () => { want = (spans[k][0] + .5) / R.fps; ended = false; paint(picture()); const go = () => { if (want === null) return; film.currentTime = want; play() }; unpack(film, () => { film.readyState >= 1 ? go() : (film.addEventListener('loadedmetadata', go, { once: true }), film.preload = 'auto', film.load()) }) }))
-    new IntersectionObserver((e, o) => { if (e.some(x => x.isIntersecting)) { o.disconnect(); unpack(film, () => { if (!still) film.preload = 'auto' }) } }, { rootMargin: '1200px' }).observe(film)
+    after(() => nearby([film], '1200px', () => unpack(film, () => { if (!still) film.preload = 'auto' })))
     new IntersectionObserver(e => { seen = e.at(-1).isIntersecting; if (seen && !still && !ended) play(); else if (!seen && !film.paused) film.pause() }, { threshold: .35 }).observe(film)
     document.addEventListener('visibilitychange', () => { if (document.hidden) film.pause(); else if (seen && !still && !ended) play() })
-    onStill.push(v => { if (v) film.pause(); else if (seen && !ended) play() })
+    onStill.push(v => { if (v) idle(film); else if (seen && !ended) play() })
   })
 
   // One long run. The film is the clock: its picture gives the time in the run and the call, and the map, the words, and the strip follow.
@@ -235,10 +256,10 @@ const reel = (() => {
     strip.addEventListener('pointermove', e => { const c = call(e); if (drag) { if (c !== at) seek(c, !held) } else if (e.pointerType === 'mouse') { const r = strip.getBoundingClientRect(); label({ getBoundingClientRect: () => ({ left: e.clientX, width: 0, top: r.top, bottom: r.bottom }) }, `Call ${c + 1}: ${D.tools[calls[c][0]]} ${calls[c][0] < 2 ? 'at ' : ''}${calls[c][6]}`) } })
     for (const v of ['pointerup', 'pointercancel']) strip.addEventListener(v, () => { if (drag) { drag = false; if (held) play() } }); strip.addEventListener('pointerleave', hide)
     strip.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -20, PageUp: 20 }[e.key], to = e.key === 'Home' ? 0 : e.key === 'End' ? calls.length - 1 : d ? Math.max(0, at) + d : null; if (to === null) return; e.preventDefault(); ended = true; eye.pause(); seek(to, true) })
-    new IntersectionObserver((e, o) => { if (e.some(x => x.isIntersecting)) { o.disconnect(); unpack(eye, () => { if (!still) eye.preload = 'auto' }) } }, { rootMargin: '900px' }).observe(eye)
+    after(() => nearby([eye], '900px', () => unpack(eye, () => { if (!still) eye.preload = 'auto' })))
     new IntersectionObserver(e => { seen = e.at(-1).isIntersecting; if (seen && !still && !ended) play(); else if (!seen && !eye.paused) eye.pause() }, { threshold: .35 }).observe(eye)
     document.addEventListener('visibilitychange', () => { if (document.hidden) eye.pause(); else if (seen && !still && !ended && !fresh) play() })
-    onStill.push(v => { if (v) eye.pause(); else if (seen && !ended) play() })
+    onStill.push(v => { if (v) idle(eye); else if (seen && !ended) play() })
   })
 
   // The example opens with a button, with a link into it, and when the browser finds a word inside
