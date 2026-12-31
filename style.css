@@ -67,10 +67,21 @@ main > section > h2, .join h2 { margin-bottom: var(--in) }
 .title { text-align: center; padding-top: clamp(20px, 2.2vw, 32px) }
 h1 { font-size: min(17.4vw, 13vw + 24px, 184px); letter-spacing: -.06em; line-height: .98; margin: .08em 0 .1em -.04em }
 .sub { font-size: var(--f2); letter-spacing: -.03em; line-height: 1.15; text-wrap: balance }
-.authors { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 32px; font-weight: 500; margin-top: 18px }
-.places { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 28px; font-size: var(--f5); color: var(--soft); margin-top: 6px }
-sup { font-size: .62em; line-height: 0; margin-left: .15em }
-.places sup { margin: 0 .25em 0 0 }
+.watch { margin-top: clamp(20px, 2vw, 28px) }
+.watch .btn { gap: 10px; font-size: var(--f4); padding: 14px 28px 14px 20px }
+.watch svg { width: 26px; height: 26px }
+.watch small { opacity: .7; font-variant-numeric: tabular-nums }
+
+/* the film over the page */
+.cinema { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgba(6, 8, 11, .95); overflow: hidden }
+.cinema[open] { display: grid; place-items: center }
+.cinema::backdrop { background: none }
+.cinema video { width: min(100vw - 2 * var(--gut), (100vh - 136px) * 16 / 9); height: auto; aspect-ratio: 16 / 9; border-radius: var(--r); background: #000 }
+.shut { position: absolute; right: clamp(10px, 1.4vw, 20px); top: 10px; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, .16); color: #fff }
+.shut:hover { background: var(--blue) }
+.shut svg { width: 24px; height: 24px }
+.cinema :focus-visible { outline-color: #fff }
+html:has(.cinema[open]) { overflow: hidden }
 
 /* the opening picture */
 main > .hero { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: clamp(24px, 2.4vw, 36px); width: min(1520px, 100% - 2 * var(--gut)) }
@@ -343,8 +354,13 @@ main > .join { width: 100%; background: var(--blue); color: #fff; padding: clamp
 .join > div { max-width: 1328px; margin-inline: auto }
 .call { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px 32px }
 .call li { border-top: 3px solid; padding-top: 14px }
-.credit { display: grid; gap: 24px; margin-top: clamp(36px, 3.8vw, 56px) }
-.credit > p:first-child { font-size: var(--f3); line-height: 1.35; letter-spacing: -.015em; max-width: 30em; text-wrap: balance }
+.credit { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px clamp(28px, 4vw, 64px); margin-top: clamp(36px, 3.8vw, 56px) }
+.credit > div { display: grid; gap: 24px; min-width: 0 }
+.credit > div > p:first-child { font-size: var(--f3); line-height: 1.35; letter-spacing: -.015em; max-width: 30em; text-wrap: balance }
+.mail { overflow-wrap: anywhere } .mail a { font-weight: 500 }
+.scan { flex: none; background: #fff; color: var(--ink); border-radius: var(--r); padding: 4px 4px 14px; text-align: center }
+.scan img { width: 200px; height: 200px; border-radius: calc(var(--r) - 4px) }
+.scan figcaption { font-size: var(--f5); font-weight: 500; line-height: 1.2 }
 .credit .btns { display: flex; flex-wrap: wrap; gap: 12px }
 .join .btn { background: #fff; color: var(--ink); font-size: var(--f4); padding: 17px 30px }
 .join .btn.light { background: transparent; color: #fff; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .8) }
@@ -432,9 +448,11 @@ footer a { color: var(--ink) }
   .game, .game img { width: 62px; border-radius: 15px } .skill ul { gap: 10px }
   .out img { width: 42px }
   .goods { grid-template-columns: 1fr 1fr }
+  .credit { flex-direction: column; align-items: flex-start }
+  .cinema video { width: min(100vw, (100vh - 136px) * 16 / 9); border-radius: 0 }
   .bars { margin-left: 40px }
   .bib pre { padding: 72px 20px 24px }
   footer ul { columns: 1 }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } * { transition: none !important } .cols.run .col, .slide { animation-play-state: paused } }
-@media print { * { -webkit-print-color-adjust: exact; print-color-adjust: exact } .bar, button.still, .btn, .chips, .cover { display: none } .press, .six { display: grid; grid-template-columns: 1fr 1fr; margin-inline: 0; padding-inline: 0; overflow: visible } .press img { height: 200px } main > .join { background: none; color: #000 } section, li, figure { break-inside: avoid } }
+@media print { * { -webkit-print-color-adjust: exact; print-color-adjust: exact } .bar, button.still, .btn, .chips, .cover, .cinema { display: none } .press, .six { display: grid; grid-template-columns: 1fr 1fr; margin-inline: 0; padding-inline: 0; overflow: visible } .press img { height: 200px } main > .join { background: none; color: #000 } section, li, figure { break-inside: avoid } }

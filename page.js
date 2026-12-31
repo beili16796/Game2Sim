@@ -64,7 +64,7 @@ const reel = (() => {
 
 
   // Silent loops play while they are on the screen. One button in the opening picture stops everything that moves.
-  let still = calm; const onStill = []
+  let still = calm, hush = () => {}; const onStill = []
   start(() => {
     const films = $$('video.loop'), seen = new Set(), sync = v => { if (seen.has(v) && !still && document.visibilityState === 'visible') { v.preload = 'auto'; v.play().catch(() => {}) } else v.pause() }
     films.forEach(v => { v.controls = false; v.muted = true; v.addEventListener('click', () => { if (still) v.paused ? v.play().catch(() => {}) : v.pause() }) })
@@ -73,9 +73,20 @@ const reel = (() => {
     films.forEach(v => { near.observe(v); on.observe(v) })
     document.addEventListener('visibilitychange', () => films.forEach(sync))
     const b = $('#still'), set = v => { still = v; b.setAttribute('aria-pressed', String(v)); b.setAttribute('aria-label', v ? 'Play all moving pictures' : 'Pause all moving pictures'); document.documentElement.classList.toggle('still', v); films.forEach(sync); onStill.forEach(f => f(v)) }
-    b.hidden = false; b.addEventListener('click', () => set(!still)); set(still)
+    b.hidden = false; b.addEventListener('click', () => set(!still)); set(still); hush = set
     // the columns of screenshots run on without a seam
     $$('.col').forEach(c => c.append(...[...c.children].map(i => { const k = i.cloneNode(); k.setAttribute('aria-hidden', 'true'); return k }))); $('.cols').classList.add('run')
+  })
+
+  // The film, with its sound. It opens over the page, and everything behind it stands still until it is closed. #watch opens it too.
+  start(() => {
+    const box = $('#cinema'), film = $('video', box), link = $('#watch'); if (!box.showModal) return // then the link opens the file itself
+    let was = still
+    const open = () => { if (box.open) return; was = still; hush(true); box.showModal(); unpack(film, () => { film.preload = 'auto'; if (box.open) film.play().catch(() => {}) }) }
+    link.setAttribute('aria-haspopup', 'dialog'); link.addEventListener('click', e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); open() })
+    $('.shut', box).addEventListener('click', () => box.close()); box.addEventListener('click', e => { if (e.target === box) box.close() })
+    box.addEventListener('close', () => { film.pause(); hush(was); if (location.hash === '#watch') history.replaceState(null, '', location.pathname + location.search) })
+    const hash = () => { if (location.hash === '#watch') open() }; addEventListener('hashchange', hash); hash()
   })
 
   // From a motion to the score: three games
