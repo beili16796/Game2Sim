@@ -371,8 +371,13 @@ main > .join { width: 100%; background: var(--blue); color: #fff; padding: clamp
 .join :focus-visible, .deep :focus-visible, .eye :focus-visible { outline-color: #fff }
 
 /* citation and foot */
-main > .cite { margin-top: clamp(56px, 6vw, 88px) }
-.cite h2 { font-size: var(--f2) }
+main > .who, main > .cite { margin-top: clamp(56px, 6vw, 88px) }
+main > .who + .cite { margin-top: clamp(40px, 4vw, 60px) }
+.who h2, .cite h2 { font-size: var(--f2) }
+.who ul { display: flex; flex-wrap: wrap; gap: 18px clamp(36px, 6vw, 96px); margin-top: 18px }
+.who li { color: var(--soft); line-height: 1.5 }
+.who b, .who span { display: block; text-wrap: balance } .who b { color: var(--ink) }
+.who p { font-size: var(--f5); color: var(--soft); margin-top: 14px }
 .cite details { margin-top: 24px }
 .cite summary { font-weight: 500; color: var(--blue); width: max-content }
 .cite details p { color: var(--soft); line-height: 1.55; margin-top: 14px; columns: 2; column-gap: clamp(32px, 5vw, 76px) }
