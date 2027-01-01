@@ -50,11 +50,12 @@ const board = (() => {
   }
 
   // One task for every open proposal, with its pull request. A pull request belongs to the first proposal of the same person that it names, and one marked as a task goes first, because a small fix may name the proposal too.
-  // A merged one without the mark has to carry the name of the game in its title.
-  const read = (items, notes, games, built, known) => {
+  // A merged one without the mark has to carry the name of the game, or a longer word of it, in its title.
+  const read = (items, notes, games, built, have) => {
     const asks = items.filter(i => !i.pull_request && /^\s*\[proposal\]/i.test(i.title)), used = new Set(), tasks = [...built], time = Date.parse, plain = s => s.toLowerCase().replace(/[^a-z0-9]/g, '')
     const home = p => { for (const [, n] of (p.body || '').matchAll(/(?:#|issues\/)(\d+)\b/g)) { const a = asks.find(a => a.number === +n && a.user.login === p.user.login); if (a) return a } }
-    const far = p => p.pull_request.merged_at ? 2 : p.draft ? 0 : 1, fits = (p, a) => task(p) || !p.pull_request.merged_at || plain(p.title).includes(plain(split(a.title, games)[0]))
+    const far = p => p.pull_request.merged_at ? 2 : p.draft ? 0 : 1, called = a => { const game = split(a.title, games)[0]; return [game, ...(game.match(/[a-z\d]{5,}/gi) || [])].map(plain) }
+    const fits = (p, a) => task(p) || !p.pull_request.merged_at || called(a).some(w => plain(p.title).includes(w))
     const pulls = items.filter(i => i.pull_request && (i.pull_request.merged_at || i.state === 'open')).map(p => ({ p, a: home(p) })).sort((x, y) => task(y.p) - task(x.p) || far(y.p) - far(x.p) || y.p.number - x.p.number)
     const add = (from, ask, pull, again) => {
       const [game, part, icon] = split(from.title, games), { login, avatar_url } = from.user, both = [ask, pull].filter(Boolean), talk = notes.filter(c => both.some(i => i.number === c.n))
@@ -66,7 +67,7 @@ const board = (() => {
         first: from.number, game, icon, part: part.charAt(0).toUpperCase() + part.slice(1), name: login, link: `https://github.com/${encodeURIComponent(login)}`, people: [{ login, face: avatar_url }],
         ask: ask && { says, number: ask.number, href: `${repo}/issues/${ask.number}`, at: ask.created_at }, pull: pull && { says: pulled(pull, has(pull, 'revise') && !back, says), number: pull.number, href: `${repo}/pull/${pull.number}`, at: pull.pull_request.merged_at || pull.created_at },
         worth: again ? 0 : basic(from.body) ? 3 : 6, answered: !!ours || both.some(i => i.labels.some(l => l.name !== 'proposed')),
-        posts: posts.filter(p => p[0]).map(([url, at]) => ({ url, at, fresh: !known.has(url) })).sort((a, b) => a.url.startsWith('clip ') - b.url.startsWith('clip ') || time(b.at) - time(a.at)), // a still of a video only if there is no picture
+        posts: posts.filter(p => p[0]).map(([url, at]) => ({ url, at, fresh: have[from.number] !== url })).sort((a, b) => a.url.startsWith('clip ') - b.url.startsWith('clip ') || time(b.at) - time(a.at)), // a still of a video only if there is no picture
       })
     }
     for (const a of asks) {
@@ -136,7 +137,7 @@ const board = (() => {
 
   // All parts of the page that follow the lists. facts: the games, those that are taken, what we built ourselves, and the rounds. pics: the icons, the faces, for each task the picture that we have saved (shots), and where that one came from (have).
   const parts = ({ items, notes }, { games, taken, built, when }, pics, seen = new Set(), kind = '') => {
-    const groups = read(items, notes, games, built, new Set(Object.values(pics.have))), left = free(groups, games, taken), people = score(items, notes, groups, Date.parse(when[0][3]))
+    const groups = read(items, notes, games, built, pics.have), left = free(groups, games, taken), people = score(items, notes, groups, Date.parse(when[0][3]))
     return { groups, people, html: { crowd: crowd(groups, pics), shots: shots(groups, pics, seen), points: ranks(people, pics), chips: chips(groups, kind, left.length), table: table(groups, pics, seen), open: open(left, pics) } }
   }
   // and with the two that follow the clock, as of the time of the saved copy
