@@ -1,17 +1,24 @@
 {
   const $ = id => document.getElementById(id), data = id => JSON.parse($(id).textContent), pics = data('pics'), facts = data('facts'), saved = data('saved')
   const items = new Map(saved.items.map(i => [i.number, i])), notes = new Map(saved.notes.map(c => [c.id, c])), seen = new Set(), sent = new Set()
-  let kind = '', was = null
+  let kind = '', was = null, groups = []
   const show = () => { for (const li of document.querySelectorAll('.entry li')) li.hidden = !!kind && !li.dataset.pills.split(' ').includes(kind); for (const g of document.querySelectorAll('.entry')) g.hidden = !g.querySelector('li:not([hidden])') }
   const tick = () => { for (const t of document.querySelectorAll('time')) { const at = Date.parse(t.dateTime), s = board.ago(Date.now() - at); if (t.textContent !== s) t.textContent = s; if (!t.title) t.title = new Date(at).toLocaleString('en-US', { dateStyle: 'long', timeStyle: 'short' }) } }
   const mark = x => [(x.closest('li') && x.closest('li').querySelector('.is, b a') || {}).href, x.className, x.dataset.k, x.href].join() // so that the keyboard stays where it is after a redraw
   const put = (id, html) => { const on = document.activeElement, k = $(id).contains(on) && mark(on); $(id).innerHTML = html; const x = k && [...$(id).querySelectorAll('a, button')].find(x => mark(x) === k); if (x) x.focus({ preventScroll: true }) }
   const draw = () => {
-    const { groups, html: now } = board.parts({ items: [...items.values()], notes: [...notes.values()] }, facts, pics, seen, kind)
+    const all = board.parts({ items: [...items.values()], notes: [...notes.values()] }, facts, pics, seen, kind), now = all.html; groups = all.groups
     if (was) for (const id in now) if (now[id] !== was[id]) put(id, now[id]) // what has not changed is left alone, and the first time everything is in the page already
-    was = now; show(); tick(); $('all').hidden = $('points').children.length < 13
+    was = now; show(); tick(); $('all').hidden = $('points').children.length < 13; later()
+  }
+  // Small copies come first, so that they are there soon. What is larger waits until the page has loaded: the pictures at the top again, for a screen that can show more, and new ones from where their authors put them
+  const sharpen = img => { const had = img.getAttribute('src'), large = had.replace(/^small\//, 'shots/'); if (large === had) return; const i = new Image(); i.onload = () => { if (img.getAttribute('src') === had) img.src = large }; i.src = large }
+  const later = () => {
+    if (document.readyState !== 'complete') return
+    for (const i of $('shots').querySelectorAll('img')) if (i.width * devicePixelRatio > 600) sharpen(i)
     for (const { url } of board.wanted(groups)) if (!sent.has(url)) { sent.add(url); const i = new Image(); i.onload = () => { seen.add(url); draw() }; i.src = url }
   }
+  addEventListener('load', later)
   $('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; kind = b.dataset.k; for (const x of $('chips').querySelectorAll('button')) x.setAttribute('aria-pressed', x === b); was.chips = ''; show() })
   $('all').addEventListener('click', () => { const on = $('feed').classList.toggle('every'); $('all').textContent = on ? 'Show less' : 'Show all'; $('all').setAttribute('aria-expanded', on); if (!on) $('feed').scrollIntoView() })
   // a click on a picture shows it large
@@ -19,7 +26,7 @@
   document.addEventListener('click', e => {
     const a = e.target.closest('a.view'), img = a && a.querySelector('img'); if (!img || e.ctrlKey || e.metaKey || e.shiftKey) return
     e.preventDefault(); const li = a.closest('li'), of = li.closest('.entry') || li
-    $('big-picture').innerHTML = `<img src="${board.esc(img.getAttribute('src'))}" alt="${board.esc(img.alt)}">`; $('big-game').textContent = (of.querySelector('h3') || of.querySelector('b')).textContent; $('big-part').textContent = li.querySelector('p').textContent
+    $('big-picture').innerHTML = `<img src="${board.esc(img.getAttribute('src'))}" alt="${board.esc(img.alt)}">`; sharpen($('big-picture').firstChild); $('big-game').textContent = (of.querySelector('h3') || of.querySelector('b')).textContent; $('big-part').textContent = li.querySelector('p').textContent
     $('big-by').innerHTML = (li.querySelector('.pic') || li.querySelector('.by .face')).outerHTML.replace(/^<a [^>]*>|<\/a>$/g, '') + `<span>${board.esc((li.querySelector('.name') || li.querySelector('.by > span')).textContent)}</span>`; $('big-link').href = a.href; big.showModal()
   })
   big.addEventListener('click', e => { if (e.target === big || e.target.closest('button')) big.close() })
