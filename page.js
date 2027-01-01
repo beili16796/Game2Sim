@@ -320,7 +320,7 @@ const reel = (() => {
 
   // The bar at the top, copying the citation
   start(() => {
-    const bar = $('.bar'), links = $$('.bar nav a'), parts = links.map(a => $(a.getAttribute('href'))); let last = null
+    const bar = $('.bar'), links = $$('.bar nav a[href^="#"]'), parts = links.map(a => $(a.getAttribute('href'))); let last = null
     const mark = () => { bar.classList.toggle('lined', scrollY > 8); const y = innerHeight * .4; let n = -1; parts.forEach((p, i) => { if (p.getBoundingClientRect().top <= y) n = i }); if (n === last) return; last = n; links.forEach((a, i) => i === n ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')) }
     addEventListener('scroll', mark, { passive: true }); addEventListener('resize', mark); mark()
     const burger = $('#burger'), menu = v => { bar.classList.toggle('open', v); burger.setAttribute('aria-expanded', String(v)); burger.setAttribute('aria-label', v ? 'Close the menu' : 'Menu') }, open = () => bar.classList.contains('open')

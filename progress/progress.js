@@ -1,0 +1,187 @@
+// The board: from GitHub's list of issues and pull requests, and the comments on them, to the page.
+// Used once when the page is built, and again in the browser with the newest lists. Titles and texts are written by other people, so everything shown goes through esc.
+const board = (() => {
+  const repo = 'https://github.com/primorLee/Game2Sim', lead = login => /^(primorLee|xdotej)$/i.test(login)
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+  const has = (i, name) => i.labels.some(l => l.name === name), task = p => /^\s*\[task\]/i.test(p.title) || has(p, 'accepted')
+  const propose = name => `${repo}/issues/new?template=propose-task.md&title=${encodeURIComponent(`[Proposal] ${name ? name + ': ' : ''}`)}`
+  const theirs = login => `${repo}/issues?q=${encodeURIComponent('author:' + login)}`
+
+  // The words on the pills. "Needs review" is our turn, and "Needs changes" the turn of the author. On a proposal the last word decides, so nobody has to move a label. On a pull request the label "revise" says it, until its author has answered.
+  // A pull request is only "Open" while its proposal still needs changes, because we look at it after that.
+  const asked = (i, theirs) => has(i, 'accepted') ? 'Accepted' : has(i, 'claimed') ? 'Claimed' : has(i, 'deferred') ? 'Deferred' : theirs ? 'Needs changes' : 'Needs review'
+  const pulled = (i, theirs, ask) => i.pull_request.merged_at ? 'Merged' : has(i, 'deferred') ? 'Deferred' : theirs ? 'Needs changes' : has(i, 'in-review') ? 'In review' : i.draft ? 'Draft' : /changes|Deferred/.test(ask) ? 'Open' : 'Needs review'
+  const steps = ['Deferred', 'Open', 'Draft', 'Needs changes', 'Needs review', 'In review', 'Merged']
+  const rank = t => t.ask && t.ask.says === 'Deferred' ? -1 : (t.pull ? 20 * steps.indexOf(t.pull.says) : 0) + (t.ask ? /Claimed|Accepted/.test(t.ask.says) ? 15 : 5 : 0)
+
+  // "[Proposal] Stardew Valley: water and harvest one field" is a game and a part of it
+  const split = (title, games) => {
+    const t = title.replace(/^\s*\[\w+\]\s*/, '')
+    for (const g of [...games].sort((a, b) => b.name.length - a.name.length)) {
+      const m = t.match(new RegExp('^' + g.name.toLowerCase().match(/[a-z0-9]+/g).join('[^a-z0-9]*') + '(?![a-z0-9])[\\s.:—–-]*(.*)$', 'i'))
+      if (m) return [g.name, m[1], g.icon]
+    }
+    const m = t.match(/^(.+?)(?::|\s[—–-])\s+(.+)$/); return m ? [m[1], m[2], ''] : ['Another game', t, '']
+  }
+
+  // The picture to show of a text: the one that its author calls "robot at work", as we ask for it, or else the first one. Of a text with only a video the saved copy has a still
+  const first = s => {
+    let one = '', clip = ''
+    for (const m of (s || '').matchAll(/!\[([^\]]*)\]\(\s*<?(https:[^)\s>]+)|<img\b[^>]*>|(?:^|\s)(https:\/\/github\.com\/user-attachments\/assets\/[\w-]+)/g)) {
+      const url = m[2] || (m[0].match(/\bsrc=["'](https:[^"']+)["']/) || [])[1]
+      if (url && /at[\s_-]work/i.test(m[2] ? m[1] : m[0])) return url
+      if (url) one = one || url; else if (m[3]) clip = clip || 'clip ' + m[3]
+    }
+    return one || clip
+  }
+  // when a text got its picture: a better one often comes with an edit
+  const posted = (i, had) => had && (first(had.body) === first(i.body) ? had.posted : i.updated_at)
+  const basic = s => ((s || '').match(/ability[^\n]{0,60}basic manipulation/i) || [''])[0]
+  const note = c => ({ id: c.id, n: +c.issue_url.split('/').pop(), who: c.user.login, at: c.created_at, body: c.body || '' })
+  // what the saved copy knows: its entries, and the picture of each text
+  const old = (items, notes) => new Set([...items.map(i => i.number), ...[...items, ...notes].map(i => first(i.body))])
+
+  // One task for every open proposal, with its pull request. A pull request belongs to the first proposal of the same person that it names, and one marked as a task goes first, because a small fix may name the proposal too.
+  // A merged one without the mark has to carry the name of the game in its title.
+  const read = (items, notes, games, built, known) => {
+    const asks = items.filter(i => !i.pull_request && /^\s*\[proposal\]/i.test(i.title)), used = new Set(), tasks = [...built], time = Date.parse, plain = s => s.toLowerCase().replace(/[^a-z0-9]/g, '')
+    const home = p => { for (const [, n] of (p.body || '').matchAll(/(?:#|issues\/)(\d+)\b/g)) { const a = asks.find(a => a.number === +n && a.user.login === p.user.login); if (a) return a } }
+    const far = p => p.pull_request.merged_at ? 2 : p.draft ? 0 : 1, fits = (p, a) => task(p) || !p.pull_request.merged_at || plain(p.title).includes(plain(split(a.title, games)[0]))
+    const pulls = items.filter(i => i.pull_request && (i.pull_request.merged_at || i.state === 'open')).map(p => ({ p, a: home(p) })).sort((x, y) => task(y.p) - task(x.p) || far(y.p) - far(x.p) || y.p.number - x.p.number)
+    const add = (from, ask, pull, again) => {
+      const [game, part, icon] = split(from.title, games), { login, avatar_url } = from.user, both = [ask, pull].filter(Boolean), talk = notes.filter(c => both.some(i => i.number === c.n))
+      const last = who => Math.max(0, ...talk.filter(c => who(c.who)).map(c => time(c.at))), ours = last(lead), answer = Math.max(last(w => w === login), ask && pull ? time(pull.created_at) : 0)
+      const says = ask && asked(ask, ours > answer || (!ours && !answer && has(ask, 'revise')))
+      const back = pull && ours && (answer > ours || (!pull.draft && time(pull.updated_at) > ours + 6e5)) // a comment, or a change ten minutes or more after ours while it is marked ready
+      const posts = [...both.map(i => [first(i.body), i.posted || i.created_at]), ...talk.filter(c => c.who === login).map(c => [first(c.body), c.at])]
+      tasks.push({
+        first: from.number, game, icon, part: part.charAt(0).toUpperCase() + part.slice(1), name: login, link: `https://github.com/${encodeURIComponent(login)}`, people: [{ login, face: avatar_url }],
+        ask: ask && { says, number: ask.number, href: `${repo}/issues/${ask.number}`, at: ask.created_at }, pull: pull && { says: pulled(pull, has(pull, 'revise') && !back, says), number: pull.number, href: `${repo}/pull/${pull.number}`, at: pull.pull_request.merged_at || pull.created_at },
+        worth: again ? 0 : basic(from.body) ? 3 : 6, answered: !!ours || both.some(i => i.labels.some(l => l.name !== 'proposed')),
+        posts: posts.filter(p => p[0]).map(([url, at]) => ({ url, at, fresh: !known.has(url) })).sort((a, b) => a.url.startsWith('clip ') - b.url.startsWith('clip ') || time(b.at) - time(a.at)), // a still of a video only if there is no picture
+      })
+    }
+    for (const a of asks) {
+      const { p } = pulls.find(x => x.a === a && fits(x.p, a)) || {}
+      if (a.state !== 'open' && !(p && p.pull_request.merged_at)) continue
+      if (p) used.add(p).add(a)
+      add(a, a, p)
+    }
+    // the rest: a task without a proposal, or a further level of one that has its pull request already. That is still one task, and brings no more points
+    for (const { p, a } of pulls) if (!used.has(p) && /^\s*\[task\]/i.test(p.title)) add(p, null, p, used.has(a))
+    // the games with the most progress come first, and the tasks of one game stay together
+    const groups = new Map(); for (const t of tasks.sort((a, b) => rank(b) - rank(a) || a.first - b.first)) { if (!groups.has(t.game)) groups.set(t.game, []); groups.get(t.game).push(t) }
+    return [...groups.values()]
+  }
+
+  // The day is in the page, and page.js turns it into "13 h ago"
+  const stamp = iso => iso ? `<time datetime="${esc(iso)}">${new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'Asia/Shanghai' })}</time>` : ''
+  const ago = ms => { const m = Math.max(1, Math.floor(ms / 6e4)), d = Math.floor(m / 1440); return m < 60 ? `${m} min ago` : m < 2880 ? `${Math.floor(m / 60)} h ago` : `${d} days ago` }
+
+  // The first letter of the name, and the picture over it. Pictures we saved load at once, and others (class far) let the letter show until they are there.
+  const face = ({ login, face }, pics) => { const own = pics.faces[login], far = /^https:\/\/avatars\.githubusercontent\.com\//.test(face || '') ? face + (face.includes('?') ? '&' : '?') + 's=112' : ''; return `<i class="face" aria-hidden="true">${esc(login.charAt(0).toUpperCase())}${own || far ? `<img src="${esc(own || far)}" alt="" width="56" height="56"${own ? '' : ' class="far"'}>` : ''}</i>` }
+  const faces = (t, pics) => t.people.map(p => face(p, pics)).join('')
+  const pills = t => [t.ask, t.pull].filter(Boolean).map(s => s.says.toLowerCase().replace(' ', '-'))
+  const state = (kind, s) => `<span class="cell"><span class="kind">${kind}</span>${s ? `<a class="is ${s.says.toLowerCase().replace(' ', '-')}" href="${esc(s.href)}">${s.says}${s.number ? ` <span>#${s.number}</span>` : ''}</a>${stamp(s.at)}` : '<span class="none" aria-label="none yet">–</span>'}</span>`
+  const view = (t, pics, seen, lazy) => { const s = shot(t, pics, seen); return s ? `<a class="view" href="${esc((t.pull || t.ask).href)}"><img src="${esc(s.src)}" alt="${esc(`${t.game}: ${t.part}`)}" width="720" height="405"${lazy ? ' loading="lazy"' : ''}></a>` : `<span class="view">${t.posts.length ? 'Picture on GitHub' : 'No picture yet'}</span>` }
+  const line = (t, pics, seen) => `<li data-pills="${pills(t).join(' ')}">${view(t, pics, seen, true)}<div class="task"><a class="pic${t.people.length > 1 ? ' two-of-us' : ''}" href="${esc(t.link)}" tabindex="-1" aria-hidden="true">${faces(t, pics)}</a><div><p>${esc(t.part)}</p><a class="name" href="${esc(t.link)}">${esc(t.name)}</a></div></div><div class="states">${state('Proposal', t.ask)}${state('Pull request', t.pull)}</div></li>`
+  const table = (groups, pics, seen) => groups.map(g => `<section class="entry">${pics.icons[g[0].icon] ? `<img src="${pics.icons[g[0].icon]}" alt="" width="176" height="176">` : `<i aria-hidden="true">${esc(g[0].game.charAt(0).toUpperCase())}</i>`}<h3>${esc(g[0].game)}</h3><ul>${g.map(t => line(t, pics, seen)).join('')}</ul></section>`).join('')
+
+  // The newest picture of a task. One that the saved copy does not have comes from where its author put it, as soon as it has loaded there (seen), and until then the last one that we have stays.
+  // We fetch such pictures only after one of us has answered the proposal, so that a stranger cannot put any picture on this page.
+  const shot = (t, pics, seen) => { for (const p of t.posts) { if (!p.fresh) return pics.shots[t.first] && { src: pics.shots[t.first], at: p.at, t }; if (seen.has(p.url)) return { src: p.url, at: p.at, t } } return t.posts.length && pics.shots[t.first] && { src: pics.shots[t.first], at: t.posts[0].at, t } }
+  const wanted = groups => groups.flat().filter(t => t.answered && t.posts.length && t.posts[0].fresh && /^https:\/\/(raw\.githubusercontent\.com|user-images\.githubusercontent\.com|github\.com\/user-attachments\/assets|huggingface\.co)\//.test(t.posts[0].url)).map(t => t.posts[0].url)
+  // The four large pictures at the top: merged tasks first, then those we have confirmed, the latest first, and one for each person. Our own tasks stay in the table.
+  const grade = t => t.pull && t.pull.says === 'Merged' ? 2 : t.ask && /Claimed|Accepted/.test(t.ask.says) ? 1 : 0
+  const shots = (groups, pics, seen) => {
+    const met = new Set(), list = groups.flat().filter(t => t.first).map(t => shot(t, pics, seen)).filter(Boolean).sort((a, b) => grade(b.t) - grade(a.t) || Date.parse(b.at) - Date.parse(a.at))
+    return list.filter(({ t }) => !met.has(t.name) && met.add(t.name)).slice(0, 4).map(({ at, t }) => `<li>${view(t, pics, seen)}${grade(t) > 1 ? '<em>Merged</em>' : ''}<b><a href="${esc((t.pull || t.ask).href)}">${esc(t.game)}</a></b><p>${esc(t.part)}</p><span class="by">${faces(t, pics)}<span>${esc(t.name)}</span>${stamp(at)}</span></li>`).join('')
+  }
+
+  // AUTHORSHIP.md, Points. An accepted task gives its author 6, or 3 for basic manipulation, and a small fix gives 1 once it is merged, 3 at most in all.
+  // What the lists do not show (the other authors of a task, reviews, work on the framework) one of us writes into a comment, on the proposal or on the pull request: "Points: @name 6, @other 2". The last number for a person in a task counts, also in place of the points above.
+  const score = (items, notes, groups, close) => {
+    const all = new Map(), of = (login, face) => { const k = login.toLowerCase(); if (!all.has(k)) all.set(k, { login, face, points: 0, early: 0, pending: 0, fixes: 0, yes: 0, asks: 0 }); return all.get(k) }
+    const give = (p, n, at) => { p.points += n; if (Date.parse(at) < close) p.early += n; if (n > 2) p.built = true }, worth = new Map(), main = new Map(), said = new Map(), merged = new Map(items.filter(i => i.pull_request && i.pull_request.merged_at).map(i => [i.number, i.pull_request.merged_at]))
+    for (const t of groups.flat()) if (t.first) {
+      if (t.pull) { worth.set(t.pull.number, t.worth); if (t.ask) main.set(t.ask.number, t.pull.number) }
+      if (lead(t.name) || !t.ask || /deferred|merged/.test(pills(t))) continue
+      const p = of(t.name, t.people[0].face); if (!grade(t)) p.asks++; else if (t.pull) p.pending += t.worth; else p.yes++ // only a proposal that we have confirmed can bring points
+    }
+    for (const c of [...notes].sort((a, b) => Date.parse(a.at) - Date.parse(b.at))) { const m = lead(c.who) && c.body.match(/^[\s*_>-]*points[\s*_]*:(.*)$/im), n = main.get(c.n) || c.n; for (const [, login, k] of m ? m[1].matchAll(/@([a-z\d](?:[a-z\d-]*[a-z\d])?)[\s:*_=+]+(\d+)/gi) : []) said.set(n + '@' + login.toLowerCase(), { login, n: +k, at: merged.get(n) || c.at }) }
+    for (const i of items) if (merged.has(i.number) && !lead(i.user.login) && !said.has(i.number + '@' + i.user.login.toLowerCase())) { const p = of(i.user.login, i.user.avatar_url), at = merged.get(i.number); if (task(i) || worth.has(i.number)) give(p, worth.get(i.number) ?? 6, at); else if (p.fixes++ < 3) give(p, 1, at) }
+    for (const { login, n, at } of said.values()) if (!lead(login)) give(of(login), n, at)
+    return [...all.values()].filter(p => p.points || p.pending || p.yes || p.asks).sort((a, b) => b.points - a.points || b.pending - a.pending || b.yes - a.yes || b.asks - a.asks)
+  }
+  // The bar behind a name: what it has. Until the first task is merged nobody has any, and the bar shows what the open pull requests of confirmed proposals can bring.
+  const ranks = (list, pics) => { const some = list.some(p => p.points), most = Math.max(18, ...list.map(p => some ? p.points : p.pending)), share = n => n ? `max(52px,${(100 * n / most).toFixed(1)}%)` : '0'; return list.map(p => { const title = p.built && (p.points >= 18 || p.early >= 8) ? 'Core contributor' : p.points >= 6 || p.early >= 4 ? 'Co-author' : ''; return `<li><a href="${theirs(p.login)}" style="--has:${share(p.points)};--may:${share(some ? 0 : p.pending)}">${face(p, pics)}<span class="nick">${esc(p.login)}${title ? `<em>${title}</em>` : ''}</span><span class="sum">${p.points ? `<b>${p.points} ${p.points > 1 ? 'points' : 'point'}</b>` : ''}${p.pending ? `<span>${p.pending} pending</span>` : ''}${p.points || p.pending ? '' : `<span>${p.yes ? p.yes + ' claimed' : p.asks > 1 ? p.asks + ' proposals' : '1 proposal'}</span>`}</span></a></li>` }).join('') }
+
+  // a button for each word on the pills that matters, with the number of rows that carry it, and a way down to the games that are left
+  const free = (groups, games, taken) => { const on = new Set(groups.map(g => g[0].game)); return games.filter(g => !on.has(g.name) && !taken.includes(g.icon)) }
+  const chips = (groups, now, left) => ['', 'Merged', 'Claimed', 'In review', 'Needs review', 'Needs changes'].map(name => { const k = name.toLowerCase().replace(' ', '-'), n = groups.flat().filter(t => !k || pills(t).includes(k)).length; return !n && name === 'In review' ? '' : `<button type="button" data-k="${k}" aria-pressed="${k === now}">${name || 'All'} <b>${n}</b></button>` }).join('') + (left ? `<a href="#free">Still free <b>${left} ↓</b></a>` : '')
+  const crowd = (groups, pics) => { const met = new Map(); for (const p of groups.flat().flatMap(t => t.people)) if (!met.has(p.login)) met.set(p.login, p); return [...met.values()].map(p => `<li><a href="${theirs(p.login)}" title="${esc(p.login)}" aria-label="${esc(p.login)}">${face(p, pics)}</a></li>`).join('') }
+  const open = (left, pics) => left.map(g => `<li><a href="${esc(propose(g.name.replace(/’/g, "'")))}"><img src="${pics.icons[g.icon]}" alt="" width="176" height="176"><span>${esc(g.name)}</span></a></li>`).join('') + `<li><a href="${esc(propose(''))}"><i aria-hidden="true">+</i><span>Another game</span></a></li>`
+
+  // the two rounds: how much of each is over
+  const rounds = (list, now) => list.map(([name, day, from, to], k) => { const a = Date.parse(from), b = Date.parse(to), left = Math.floor((b - now) / 864e5), part = Math.min(1, Math.max(0, (now - a) / (b - a))); return `<li><a href="${repo}/blob/main/AUTHORSHIP.md#rounds"><i><s style="width:${(part * 100).toFixed(1)}%"></s></i><b>${name}: merged by ${day}</b> <span>${now > b ? (k < list.length - 1 ? 'Closed' : 'Closed. Later tasks go into the next version') : left > 1 ? left + ' days left' : left ? '1 day left' : 'Last day'}</span></a></li>` }).join('')
+
+  return { repo, esc, first, posted, basic, note, old, read, ago, table, wanted, shots, score, ranks, chips, crowd, free, open, rounds }
+})()
+
+{
+  const $ = id => document.getElementById(id), data = id => JSON.parse($(id).textContent), pics = data('pics'), { games, taken, built, when } = data('facts'), saved = data('saved')
+  const items = new Map(saved.items.map(i => [i.number, i])), notes = new Map(saved.notes.map(c => [c.id, c])), old = board.old(saved.items, saved.notes), seen = new Set(), sent = new Set()
+  let kind = '', was = null
+  const show = () => { for (const li of document.querySelectorAll('.entry li')) li.hidden = !!kind && !li.dataset.pills.split(' ').includes(kind); for (const g of document.querySelectorAll('.entry')) g.hidden = !g.querySelector('li:not([hidden])') }
+  const tick = () => { for (const t of document.querySelectorAll('time')) { const at = Date.parse(t.dateTime), s = board.ago(Date.now() - at); if (t.textContent !== s) t.textContent = s; if (!t.title) t.title = new Date(at).toLocaleString('en-US', { dateStyle: 'long', timeStyle: 'short' }) } }
+  const mark = x => [(x.closest('li') && x.closest('li').querySelector('.is, b a') || {}).href, x.className, x.dataset.k, x.href].join() // so that the keyboard stays where it is after a redraw
+  const put = (id, html) => { const on = document.activeElement, k = $(id).contains(on) && mark(on); $(id).innerHTML = html; const x = k && [...$(id).querySelectorAll('a, button')].find(x => mark(x) === k); if (x) x.focus({ preventScroll: true }) }
+  const draw = () => {
+    const list = [...items.values()], said = [...notes.values()], groups = board.read(list, said, games, built, old), left = board.free(groups, games, taken)
+    const now = { crowd: board.crowd(groups, pics), shots: board.shots(groups, pics, seen), points: board.ranks(board.score(list, said, groups, Date.parse(when[0][3])), pics), chips: board.chips(groups, kind, left.length), table: board.table(groups, pics, seen), open: board.open(left, pics) }
+    if (was) for (const id in now) if (now[id] !== was[id]) put(id, now[id]) // what has not changed is left alone, and the first time everything is in the page already
+    was = now; show(); tick(); $('all').hidden = $('points').children.length < 13
+    for (const url of board.wanted(groups)) if (!sent.has(url)) { sent.add(url); const i = new Image(); i.onload = () => { seen.add(url); draw() }; i.src = url }
+  }
+  $('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; kind = b.dataset.k; for (const x of $('chips').querySelectorAll('button')) x.setAttribute('aria-pressed', x === b); was.chips = ''; show() })
+  $('all').addEventListener('click', () => { const on = $('feed').classList.toggle('every'); $('all').textContent = on ? 'Show less' : 'Show all'; $('all').setAttribute('aria-expanded', on); if (!on) $('feed').scrollIntoView() })
+  // a click on a picture shows it large
+  const big = $('big')
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a.view'), img = a && a.querySelector('img'); if (!img || e.ctrlKey || e.metaKey || e.shiftKey) return
+    e.preventDefault(); const li = a.closest('li'), of = li.closest('.entry') || li
+    $('big-picture').innerHTML = `<img src="${board.esc(img.getAttribute('src'))}" alt="${board.esc(img.alt)}">`; $('big-game').textContent = (of.querySelector('h3') || of.querySelector('b')).textContent; $('big-part').textContent = li.querySelector('p').textContent
+    $('big-by').innerHTML = (li.querySelector('.pic') || li.querySelector('.by .face')).outerHTML.replace(/^<a [^>]*>|<\/a>$/g, '') + `<span>${board.esc((li.querySelector('.name') || li.querySelector('.by > span')).textContent)}</span>`; $('big-link').href = a.href; big.showModal()
+  })
+  big.addEventListener('click', e => { if (e.target === big || e.target.closest('button')) big.close() })
+  document.addEventListener('error', e => { if (e.target.matches && e.target.matches('.face img, .view img')) e.target.remove() }, true) // the letter under a face stays, and a picture leaves its gray box
+  for (const i of document.querySelectorAll('.face img, .view img:not([loading])')) if (i.complete && !i.naturalWidth) i.remove() // those that were lost before this script ran
+  draw()
+
+  // The news from GitHub since the saved copy: when the page opens, and then again and again while somebody looks. One small request asks what has changed, and a second one brings the new comments if something has.
+  // GitHub answers 60 an hour to everybody behind one address. The page spreads what is left over the hour, every minute at most, and keeps 20 for the next visitors. Without an answer it keeps what it has, and says from when it is.
+  const f = $('fresh'), last = l => l.map(i => i.updated_at).sort().pop()
+  const born = Date.now()
+  let good = Date.parse(saved.at), tried = 0, wait = 6e5, behind = false, heard = saved.heard, around = ''
+  const say = live => { f.classList.toggle('on', live); f.textContent = live ? 'Live from GitHub' : 'As of ' + new Date(good).toLocaleString('en-US', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).replace(' at ', ', ') }
+  const ask = async (what, since, each) => {
+    for (let n = 1; n < 20; n++) {
+      const r = await fetch(`https://api.github.com/repos/primorLee/Game2Sim/${what}?state=all&sort=updated&direction=asc&per_page=100&since=${since}&page=${n}`, { signal: AbortSignal.timeout(3e4) })
+      if (!r.ok) throw r
+      const left = r.headers.get('x-ratelimit-remaining') - 20, over = r.headers.get('x-ratelimit-reset') * 1e3 - Date.now(); wait = left > 0 && over > 0 ? Math.min(6e5, Math.max(6e4, over / left)) : 6e5
+      const got = await r.json(); got.forEach(each); if (got.length < 100) break
+    }
+  }
+  const load = async () => {
+    const start = tried = Date.now(); const r = board.rounds(when, start); if (r !== around) put('rounds', around = r); if (start - good > 9e5) say(false)
+    try {
+      await ask('issues', last([...items.values()]), i => { const had = items.get(i.number); if (!had || had.updated_at !== i.updated_at) behind = true; items.set(i.number, { ...i, posted: board.posted(i, had) }) })
+      if (behind) await ask('issues/comments', heard, c => { notes.set(c.id, board.note(c)); if (c.updated_at > heard) heard = c.updated_at })
+      behind = false; good = start; draw(); say(true)
+    } catch (e) { say(false); wait = e instanceof Response ? 6e5 : 6e4 } // GitHub says no: later. No network: again in a minute
+  }
+  const check = () => { if (document.hidden) return; tick(); if (Date.now() - tried > wait) load() }
+  load(); setInterval(check, 15e3)
+  // the pictures we save come with the page, so a tab that somebody comes back to after an hour loads it again, if it can be reached
+  document.addEventListener('visibilitychange', () => { if (document.hidden || Date.now() - born < 36e5) check(); else fetch(location.href).then(r => r.ok ? location.reload() : check(), check) })
+}

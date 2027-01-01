@@ -1,0 +1,98 @@
+/* The progress board. It stands on the style of the homepage: the same type, colors, bar, and buttons. Look there first before you name a new class: .who, .board, and .game are taken. */
+.bar { grid-template-columns: 1fr auto }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 28px clamp(28px, 5vw, 72px); margin-top: clamp(36px, 4.2vw, 64px) }
+.top h1 { font-size: var(--f1); letter-spacing: -.04em; line-height: 1.05; margin: 0; white-space: nowrap } .top > div { flex: none }
+.fresh { font-size: var(--f5); color: var(--soft); display: flex; align-items: center; gap: 10px; margin-top: 14px }
+.fresh::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #b6bfc9 } .fresh.on::before { background: #17a673; animation: beat 2.4s ease-out 3 }
+@keyframes beat { from { box-shadow: 0 0 0 0 rgba(23, 166, 115, .45) } 70%, to { box-shadow: 0 0 0 9px rgba(23, 166, 115, 0) } }
+.faces { display: flex; flex-wrap: wrap; justify-content: flex-end; padding-left: 12px; max-width: 540px } /* two rows, and longer ones when there are more people */
+.faces:has(li:nth-child(25)) { max-width: 628px } .faces:has(li:nth-child(29)) { max-width: 716px } .faces:has(li:nth-child(33)) { max-width: 804px }
+.faces li { margin: 2px 0 2px -12px }
+.faces a { display: block; border-radius: 50%; text-decoration: none; transition: transform .15s }
+.face { position: relative; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; font-style: normal; font-weight: 600; color: #fff; background: #7b8794 }
+.face img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; background: #fff } .face .far { background: none }
+.faces .face { box-shadow: 0 0 0 3px #fff }
+.faces a:hover, .faces a:focus-visible { transform: translateY(-5px); position: relative; z-index: 1 }
+
+.rounds { display: grid; grid-template-columns: 14fr 17fr; gap: 14px; margin-top: clamp(28px, 2.8vw, 40px) }
+.rounds a { display: block; text-decoration: none } .rounds a:hover b { text-decoration: underline }
+.rounds i { display: block; height: 8px; border-radius: 9px; background: #e4e9ee; overflow: hidden; margin-bottom: 12px }
+.rounds s { display: block; height: 100%; border-radius: inherit; background: var(--blue) }
+.rounds b { font-size: var(--f4); font-weight: 600; margin-right: .35em } .rounds span { color: var(--soft); white-space: nowrap }
+
+.feed { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 0 clamp(32px, 3.6vw, 52px); margin-top: clamp(44px, 4.6vw, 68px) }
+.feed h2 { font-size: var(--f2); letter-spacing: -.035em; line-height: 1.1 }
+.shots ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 24px; margin-top: 22px } .shots li { position: relative }
+.view { display: block; text-decoration: none; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: var(--tint) } a.view { cursor: zoom-in }
+.view img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; outline: 1px solid rgba(20, 30, 40, .1); outline-offset: -1px; transition: filter .15s } a.view:hover img { filter: brightness(1.08) }
+span.view { display: grid; place-items: center; padding: 6px; text-align: center; font-size: var(--f5); line-height: 1.25; color: #6b7682 }
+.shots .view { border-radius: 16px; margin-bottom: 14px } .shots p { font-size: var(--f5); line-height: 1.35; margin-top: 4px; text-wrap: pretty }
+.shots b { display: block; font-size: var(--f4); letter-spacing: -.015em; line-height: 1.2 } .shots b a { text-decoration: none } .shots b a:hover { text-decoration: underline }
+.shots em { position: absolute; left: 12px; top: 12px; pointer-events: none; font-style: normal; font-size: var(--f5); font-weight: 500; line-height: 1.3; padding: 4px 12px; border-radius: 99px; background: var(--gain); color: #fff }
+.by { display: flex; align-items: center; font-size: var(--f5); line-height: 1.3; color: var(--soft); margin-top: 8px } .by > span { margin: 0 auto 0 8px; padding-right: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis } .by time { white-space: nowrap }
+.by .face { width: 26px; height: 26px; font-size: 13px; flex: none } .by .face + .face { margin-left: -8px; box-shadow: 0 0 0 2px #fff }
+.points p { font-size: var(--f5); line-height: 1.4; color: var(--soft); margin-top: 10px } .points p a { color: var(--ink) }
+.points ol { display: grid; gap: 4px; margin-top: 18px }
+.points li a { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 5px 14px 5px 6px; border-radius: 26px; font-size: var(--f5); line-height: 1.25; text-decoration: none; position: relative; isolation: isolate; background: #f5f7f9 } .points li a::before, .points li a::after { content: ""; position: absolute; z-index: -1; inset: 0 auto 0 0; width: var(--may); border-radius: inherit; background: #dde6ee } .points li a::after { width: var(--has); background: #a5dccd } .points li a:hover .nick { text-decoration: underline }
+.points .face { width: 40px; height: 40px; font-size: 17px; flex: none }
+.nick { font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis } .nick em { display: block; font-style: normal; font-weight: 400; color: #09624f }
+.sum { margin-left: auto; text-align: right; white-space: nowrap } .sum > * { display: block } .sum span { color: var(--soft) }
+.points .btn { width: 100%; margin-top: 14px; text-align: center; justify-content: center } .feed:not(.every) .points li:nth-child(n + 13) { display: none }
+
+.tools { margin-top: clamp(52px, 5.4vw, 80px) }
+.chips b { font-weight: 500; color: var(--soft); margin-left: 4px } .chips [aria-pressed="true"] b { color: inherit }
+.chips a { font-size: var(--f5); font-weight: 500; line-height: 1.3; padding: 10px 18px; border-radius: 99px; text-decoration: none; box-shadow: inset 0 0 0 1.5px #cdd4db } .chips a:hover { box-shadow: inset 0 0 0 1.5px var(--ink) }
+
+.table { --name: 262px; --shot: 152px; --pill: 196px; margin-top: 18px }
+.heads { position: sticky; top: 72px; z-index: 3; display: grid; grid-template-columns: var(--name) minmax(0, 1fr) var(--pill) var(--pill); gap: 0 20px; background: #fff; border-bottom: 1px solid var(--line); padding: 12px 0; font-size: var(--f5); color: var(--soft) }
+.entry { display: grid; grid-template-columns: 52px calc(var(--name) - 66px) minmax(0, 1fr); column-gap: 14px; border-bottom: 1px solid var(--line); padding: 7px 0 }
+.entry > img, .entry > i { width: 52px; height: 52px; border-radius: 13px; margin: 26px 0 } .entry > i { display: grid; place-items: center; font-style: normal; font-weight: 600; font-size: var(--f3); color: #fff; background: #7b8794 }
+.entry h3 { font-size: var(--f4); letter-spacing: -.015em; line-height: 1.2; min-height: 104px; align-self: start; display: flex; align-items: center; text-wrap: balance }
+.entry ul { margin-left: 6px }
+.entry li { display: grid; grid-template-columns: var(--shot) minmax(0, 1fr) auto; gap: 0 20px; align-items: center; min-height: 104px; padding: 9px 0 }
+.entry li + li { border-top: 1px solid var(--line) }
+.task { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px; align-items: center; font-size: var(--f5); line-height: 1.35 }
+.task p { text-wrap: pretty; overflow-wrap: anywhere } .name { color: var(--soft); text-decoration: none } .name:hover { text-decoration: underline }
+.pic { position: relative; display: block; width: 40px; height: 40px; text-decoration: none } .pic .face { width: 40px; height: 40px; font-size: 17px }
+.two-of-us .face { position: absolute; left: 0; top: 0; width: 27px; height: 27px } .two-of-us .face + .face { left: auto; top: auto; right: 0; bottom: 0; box-shadow: 0 0 0 2px #fff }
+.states { display: grid; grid-template-columns: var(--pill) var(--pill); gap: 20px }
+.cell { display: grid; justify-items: start; align-content: center; gap: 4px } .cell time { font-size: var(--f5); line-height: 1.3; color: var(--soft); padding-left: 13px; white-space: nowrap } .kind { display: none }
+.is { display: inline-block; font-size: var(--f5); font-weight: 500; line-height: 1.3; padding: 5px 13px; border-radius: 99px; white-space: nowrap; text-decoration: none; background: var(--tint); color: #4b5661 } .is span { font-weight: 400; margin-left: 2px } .is:hover { box-shadow: inset 0 0 0 1.5px currentColor }
+.needs-changes { background: #fdeedd; color: #98490a } .claimed { background: #ddf3ed; color: #09624f } .in-review { background: #e0edf8; color: #1b5588 }
+.needs-review { background: var(--blue); color: #fff } .merged, .accepted { background: var(--gain); color: #fff }
+.none { color: #9aa5b0; padding-left: 13px }
+
+.free { background: var(--tint); border-radius: var(--r); padding: clamp(26px, 3.2vw, 46px) }
+.free h2 { font-size: var(--f2); letter-spacing: -.035em; line-height: 1.1 }
+.beside { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px }
+.free ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 24px; margin-top: 26px }
+.free a { display: flex; align-items: center; gap: 14px; font-size: var(--f4); font-weight: 500; line-height: 1.2; text-decoration: none } .free a:hover span { text-decoration: underline }
+.free img, .free i { width: 60px; height: 60px; border-radius: 15px; flex: none } .free i { display: grid; place-items: center; font-style: normal; font-weight: 400; font-size: var(--f2); color: var(--soft); background: #fff }
+
+dialog { width: min(1000px, 94vw); max-width: none; max-height: 94vh; margin: auto; padding: 0; border: 0; border-radius: 20px; background: #fff; color: var(--ink); overflow: auto } dialog::backdrop { background: rgba(10, 16, 22, .72) }
+#big-picture img { display: block; width: 100%; max-height: 72vh; object-fit: contain; background: #10161c }
+.about { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 24px; align-items: end; padding: 20px 24px 24px } .about h2 { font-size: var(--f3); letter-spacing: -.02em; line-height: 1.2 } .about p { font-size: var(--f5); line-height: 1.35; margin-top: 4px } .about .by .pic { width: 26px; height: 26px; margin-right: 0 }
+.about .go { display: flex; gap: 10px }
+
+@media (max-width: 1180px) { /* one card for each game, and the points under the pictures */
+  .feed { grid-template-columns: minmax(0, 1fr) } .points { margin-top: 44px } .points ol { grid-template-columns: 1fr 1fr; gap: 4px 28px }
+  .heads { display: none } .table { border-top: 1px solid var(--line) }
+  .entry { grid-template-columns: 52px minmax(0, 1fr); padding: 18px 0 20px } .entry > img, .entry > i { margin: 0 } .entry h3 { min-height: 52px; font-size: var(--f3) } .entry ul { grid-column: 1 / -1; margin: 12px 0 0 }
+  .entry li { grid-template-columns: 220px minmax(0, 1fr); align-items: start; min-height: 0; padding: 0 } .entry li + li { border: 0; margin-top: 24px } .entry li .view { grid-row: span 2 }
+  .states { display: flex; flex-wrap: wrap; gap: 10px 32px; margin: 12px 0 0 54px; grid-column: 2 } .kind { display: inline; font-size: var(--f5); color: var(--soft) } .cell { display: flex; align-items: center; gap: 8px } .cell time { padding: 0 } .cell:has(.none) { display: none }
+  .free ul { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+}
+@media (max-width: 900px) { .faces .face { width: 42px; height: 42px } .rounds { grid-template-columns: 1fr 1fr } .rounds span { display: inline-block; font-size: var(--f5) } }
+@media (max-width: 760px) {
+  .top { flex-direction: column; align-items: flex-start } .faces { justify-content: flex-start } .faces .face { width: 46px; height: 46px }
+  .rounds { grid-template-columns: 1fr; gap: 18px } .rounds a { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline } .rounds i { flex: 0 0 100% } .rounds b { margin: 0 }
+  .go .light { display: none }
+  .shots ul { display: flex; gap: 14px; margin-inline: calc(-1 * var(--gut)); padding-inline: var(--gut); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gut); scrollbar-width: none } .shots ul::-webkit-scrollbar { display: none }
+  .shots li { flex: 0 0 min(82vw, 360px); scroll-snap-align: start }
+  .points ol { grid-template-columns: minmax(0, 1fr) } .feed:not(.every) .points li:nth-child(n + 7) { display: none }
+  .entry li { grid-template-columns: 124px minmax(0, 1fr); gap: 0 14px } .entry li .view { grid-row: auto } .entry .task { display: block } .entry .pic { display: none }
+  .states { display: grid; grid-template-columns: 1fr; gap: 12px; margin-left: 0; grid-column: 1 / -1 } .cell { display: grid; grid-template-columns: 7.4em 1fr; gap: 0 } .cell .is { grid-area: 1 / 2 / span 2; align-self: center } .kind, .cell time { line-height: 1.3 }
+  .free ul { grid-template-columns: 1fr }
+  .about { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 18px 20px 22px } .about .go { justify-self: start } .about .go .light { display: inline-flex }
+}
+@media (prefers-reduced-motion: reduce) { .fresh::before { animation: none !important } }
