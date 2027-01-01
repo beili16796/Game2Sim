@@ -1,7 +1,12 @@
 # Notes — rob-run-street-dropoff
 
 Proposal issue: https://github.com/primorLee/Game2Sim/issues/120 (label `proposed`).
+Draft pull request: https://github.com/primorLee/Game2Sim/pull/139
 Branch: https://github.com/beili16796/Game2Sim/tree/rob-run-street-dropoff
+
+Final trial table (16 seeds 100–115): win 16/16 completed, score 5, 376.8 s mean; lose 0/16, busted
+at 33.3 s mean; lose with `noticed` off 16/16 completed; shortcut 0/16, all 16 `dropped_good` and
+rejected, safety cap reached. `check_task.py --write` reports "The folder is ready for a review."
 
 ## What this folder is
 
