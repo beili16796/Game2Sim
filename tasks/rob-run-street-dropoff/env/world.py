@@ -11,7 +11,7 @@ import math
 CRATES = 5
 RACK_Y = -3.35  # goods table, along the shop wall
 DROP_Y = -3.35  # drop-off table, along the shop wall
-SLOT_OFFSETS = (-0.35, -0.21, -0.07, 0.07, 0.21, 0.35)  # six slots on each table, along x
+SLOT_OFFSETS = (-0.30, -0.18, -0.06, 0.06, 0.18, 0.30)  # six slots on each table, along x (0.10 m clear of the table edge)
 RACK_X = 3.20
 DROP_X = 10.65
 PALLET_TOP = 0.30

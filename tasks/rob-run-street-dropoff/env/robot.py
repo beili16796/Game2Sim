@@ -362,7 +362,8 @@ class Panda:
         self.hold()
         yield from self.move_tip_to(above, rg, seconds=0.6, steps=8, settle=0.08)
         yield from self.move_tip_to(rest + np.array([0.0, 0.0, 0.004]), rg, seconds=0.5, steps=6, settle=0.12)
-        self.open_fingers()
+        yield from self.move_tip_to(rest + np.array([0.0, 0.0, 0.026]), rg, seconds=0.25, steps=3, settle=0.10, refine=False)
+        self.open_fingers()  # the fingers clear the crate top, so opening them does not push it
         yield from self.wait(0.5)
         yield from self.move_tip_to(above, rg, seconds=0.5, steps=5, settle=0.05)
         self.release()

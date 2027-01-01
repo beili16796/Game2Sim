@@ -1,0 +1,6 @@
+{"t": 50.88, "event": "dropped_good", "crate": "crate0", "score": 0.0}
+{"t": 51.7, "event": "rejected", "crate": "crate0", "score": 0.0}
+{"t": 58.84, "event": "rejected", "crate": "crate0", "score": 0.0}
+{"t": 59.9, "event": "rejected", "crate": "crate0", "score": 0.0}
+{"t": 664.94, "event": "noticed", "officer_y": 0.68, "score": 0.0}
+{"t": 664.94, "event": "busted", "score": 0.0}

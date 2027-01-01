@@ -14,6 +14,7 @@ through and set down in the drop-off bay without being seen.
 - Others who helped: none yet
 - Ability: Awareness of others
 - Decision being tested: whether the robot waits behind cover until the officer has turned away and walks up the lane before crossing, or starts crossing when the officer is at the far end and begins walking down toward the lane.
+- Length of a winning trial: 5 scored sub-goals (one `delivered` event per crate) and these kinds of action: driving, turning in place, grasping, placing (and the shortcut adds dropping from above).
 - Changes to the rules of the game: see [RULES.md](RULES.md). Five crates instead of a backpack haul; the police are one scripted officer with a sight cone; combat, vehicles and the rest of the city are left out.
 
 ## Environment
