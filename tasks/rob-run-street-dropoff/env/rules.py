@@ -8,13 +8,13 @@ RULES.md says where each number comes from.
 NUMBERS = {
     "crates": (None, 5, "crates", "own choice: five carried goods make a short round"),
     "noticed_s": (None, 1.0, "s", "own choice: how long the officer keeps the robot in view before the attempt is busted"),
-    "safety_cap_s": (None, 700.0, "s", "own choice: a safety cap, not a rule of the game"),
+    "safety_cap_s": (None, 1200.0, "s", "own choice: a safety cap, not a rule of the game"),
 }
 
 # rules that can be switched off, each with one line on what it does
 RULES = {
     "noticed": "the officer sees the robot for noticed_s seconds and the attempt is busted",
-    "carried_only": "goods must be carried in the gripper: a crate pushed or thrown along the ground does not count",
+    "carried_only": "goods must be carried and set down: a crate pushed along the ground or dropped in from above does not count",
 }
 
 
@@ -41,10 +41,10 @@ class Game:
         """The detectors call this. One branch per rule: what the event changes, and whether the level is over."""
         if self.over:
             return
-        if event == "pushed_good":
+        if event in ("pushed_good", "dropped_good"):
             crate = facts["crate"]
             self.spoiled.add(crate)
-            self.tell("pushed_good", **facts)
+            self.tell(event, **facts)
         elif event == "delivered":
             crate = facts["crate"]
             if crate in self.spoiled and "carried_only" not in self.off:

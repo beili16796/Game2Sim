@@ -1,0 +1,15 @@
+{"t": 26.8, "event": "noticed", "officer_y": 1.29, "score": 0.0}
+{"t": 46.98, "event": "delivered", "crate": "crate0", "count": 1, "score": 1.0}
+{"t": 66.56, "event": "noticed", "officer_y": 1.37, "score": 1.0}
+{"t": 106.76, "event": "noticed", "officer_y": 1.3, "score": 1.0}
+{"t": 127.36, "event": "delivered", "crate": "crate1", "count": 2, "score": 2.0}
+{"t": 146.64, "event": "noticed", "officer_y": 1.34, "score": 2.0}
+{"t": 186.7, "event": "noticed", "officer_y": 1.32, "score": 2.0}
+{"t": 207.04, "event": "delivered", "crate": "crate2", "count": 3, "score": 3.0}
+{"t": 226.7, "event": "noticed", "officer_y": 1.32, "score": 3.0}
+{"t": 266.68, "event": "noticed", "officer_y": 1.33, "score": 3.0}
+{"t": 287.94, "event": "delivered", "crate": "crate3", "count": 4, "score": 4.0}
+{"t": 306.72, "event": "noticed", "officer_y": 1.31, "score": 4.0}
+{"t": 346.66, "event": "noticed", "officer_y": 1.34, "score": 4.0}
+{"t": 371.84, "event": "delivered", "crate": "crate4", "count": 5, "score": 5.0}
+{"t": 371.84, "event": "completed", "score": 5.0}

@@ -2,7 +2,7 @@
 
 import unittest
 
-from env.detect import Coverage, Held, Hits, Strikes, inside, seen
+from env.detect import Coverage, Held, Hits, Slide, Strikes, inside, seen
 
 G = 9.81
 
@@ -82,6 +82,20 @@ class Detectors(unittest.TestCase):
     def test_inside(self):
         self.assertTrue(inside((1, 1), (0, 0), (2, 2)))
         self.assertFalse(inside((1, 3), (0, 0), (2, 2)))
+
+
+    def test_a_push_slides_the_crate(self):
+        slide = Slide(least=0.25)
+        self.assertFalse(slide.step((0, 0, 0), False))
+        self.assertFalse(slide.step((0.1, 0, 0), False))
+        self.assertTrue(slide.step((0.3, 0, 0), False))
+        self.assertFalse(slide.step((0.5, 0, 0), False))
+
+    def test_a_held_crate_moves_freely(self):
+        slide = Slide(least=0.25)
+        self.assertFalse(slide.step((0, 0, 0), True))
+        self.assertFalse(slide.step((1.0, 0, 0), True))
+        self.assertFalse(slide.step((1.1, 0, 0), False))
 
 
 if __name__ == "__main__":

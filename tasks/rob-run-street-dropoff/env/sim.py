@@ -8,7 +8,7 @@ import numpy as np
 
 from env import world
 from env.detect import Held, Slide, inside, seen
-from env.robot import DT, Tiago
+from env.robot import DT, Panda
 from env.rules import Game
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -39,16 +39,17 @@ class Sim:
         self.t = 0.0
         self.officer_id = self.model.body("officer").mocapid[0]
         self._finger_bodies = {
-            self.model.body("gripper_left_finger_link").id,
-            self.model.body("gripper_right_finger_link").id,
+            self.model.body("left_finger").id,
+            self.model.body("right_finger").id,
         }
-        self.robot = Tiago(self)
+        self.robot = Panda(self)
         self._reset()
         self._crates = list(self.layout["crates"])
         self._delivered = {name: Held(start_s=0.5) for name in self._crates}
         self._slide = {name: Slide(0.25) for name in self._crates}
         self._seen = Held(start_s=world.NOTICED_S)
         self._was_held = {name: False for name in self._crates}
+        self._release = {name: None for name in self._crates}
         self.noticed = False
 
     # ---------- reset ----------
@@ -86,7 +87,7 @@ class Sim:
     def step(self):
         self.t += DT
         self._set_officer(self.t)
-        mujoco.mj_step(self.model, self.data, nstep=2)
+        mujoco.mj_step(self.model, self.data, nstep=10)  # DT = 0.02 s at a 2 ms physics step
         self._detect()
         self.game.tick(DT)
 
@@ -137,10 +138,17 @@ class Sim:
             # a crate that slides on the ground while nobody holds it was pushed or thrown
             if self._slide[name].step(pos, held):
                 game.happen("pushed_good", crate=name)
-            # a held crate that is let go in the air was dropped in
-            if self._was_held[name] and not held:
-                if float(pos[2]) - world.CRATE_HALF[2] > 0.38:
-                    game.happen("dropped_good", crate=name)
+            # a crate let go in the air (free for 0.25 s) was dropped in
+            if held:
+                self._release[name] = None
+            else:
+                if self._was_held[name]:
+                    self._release[name] = [self.t, float(pos[2]) - world.CRATE_HALF[2]]
+                rec = self._release[name]
+                if rec is not None and self.t - rec[0] >= 0.25:
+                    if rec[1] > 0.38:
+                        game.happen("dropped_good", crate=name)
+                    self._release[name] = None
             self._was_held[name] = held
             # resting in the drop-off bay
             resting = (
@@ -156,4 +164,6 @@ class Sim:
         if self._seen.step(DT, seen_now) == "began":
             self.noticed = True
             game.happen("noticed", officer_y=round(self._officer_y, 2))
+
+
 

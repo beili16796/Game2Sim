@@ -1,0 +1,6 @@
+{"t": 47.12, "event": "delivered", "crate": "crate0", "count": 1, "score": 1.0}
+{"t": 125.42, "event": "delivered", "crate": "crate1", "count": 2, "score": 2.0}
+{"t": 206.3, "event": "delivered", "crate": "crate2", "count": 3, "score": 3.0}
+{"t": 286.92, "event": "delivered", "crate": "crate3", "count": 4, "score": 4.0}
+{"t": 367.16, "event": "delivered", "crate": "crate4", "count": 5, "score": 5.0}
+{"t": 367.16, "event": "completed", "score": 5.0}

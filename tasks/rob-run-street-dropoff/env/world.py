@@ -1,6 +1,6 @@
-﻿"""The street block of one seed, in numbers, without a simulator.
+"""The street block of one seed, in numbers, without a simulator.
 
-A seed changes which five of the six rack slots carry goods, which five of the six
+A seed changes which five of the six goods slots carry crates, which five of the six
 drop-off slots are used, and the phase of the officer's patrol. Everything else is
 fixed, so the same seed gives the same start on every computer.
 """
@@ -9,19 +9,22 @@ import hashlib
 import math
 
 CRATES = 5
-RACK_X = 3.20  # crates on the low goods pallet
-DROP_X = 10.65  # painted drop-off bay on the asphalt
-SLOT_Y = (-2.75, -2.61, -2.47, -2.33, -2.19, -2.05)  # six slots on the rack, 14 cm apart
-PALLET_TOP = 0.30  # wooden workbench under the goods
+RACK_Y = -3.35  # goods table, along the shop wall
+DROP_Y = -3.35  # drop-off table, along the shop wall
+SLOT_OFFSETS = (-0.35, -0.21, -0.07, 0.07, 0.21, 0.35)  # six slots on each table, along x
+RACK_X = 3.20
+DROP_X = 10.65
+PALLET_TOP = 0.30
 DROP_FLOOR = 0.0
-CRATE_HALF = (0.045, 0.05, 0.045)  # body box half sizes; a handle frame rises 0.14 m above its top  # x, y, z half sizes: the fingers close along x
-CRATE_REST_Z = PALLET_TOP + CRATE_HALF[2]  # 0.345 on the workbench
-DROP_REST_Z = DROP_FLOOR + CRATE_HALF[2]  # 0.035 on the asphalt
-DROP_ZONE = (DROP_X - 0.32, DROP_X + 0.32, -2.82, -1.98, 0.28, 0.50)  # x low/high, y low/high, z low/high
+CRATE_HALF = (0.02, 0.05, 0.03)  # 4 x 10 x 6 cm crate
+CRATE_REST_Z = PALLET_TOP + CRATE_HALF[2]  # 0.33 on either table
+DROP_REST_Z = PALLET_TOP + CRATE_HALF[2]
+DROP_ZONE = (DROP_X - 0.44, DROP_X + 0.44, DROP_Y - 0.36, DROP_Y + 0.36, 0.28, 0.50)
 
-STAND_X = (2.60, 10.05)  # where the robot stands to reach the rack and the drop-off bay
+STAND_Y = -2.75  # the robot stands on the lane side of a table, facing -y
 WAIT_X = (4.95, 9.05)  # waiting spots outside the exposed lane
-ROBOT_START = (2.60, -2.40, 0.0)  # x, y, yaw
+WAIT_Y = -2.40
+ROBOT_START = (2.55, -2.40, 0.0)  # x, y, yaw
 
 PATROL_X = 7.0
 PATROL_BOTTOM = -0.6
@@ -34,8 +37,8 @@ PERIOD_S = 2.0 * ((PATROL_TOP - PATROL_BOTTOM) / PATROL_SPEED + PAUSE_S)  # 20.0
 CONE_RANGE = 4.2  # m
 CONE_HALF_DEG = 25.0
 NOTICED_S = 1.0  # s of continuous sight before the attempt is busted
-SAFETY_CAP_S = 700.0  # own choice, not a rule of the game
-ROBOT_SPEED = 0.46  # m/s, about the wheel limit of TIAGo
+SAFETY_CAP_S = 1200.0  # own choice, not a rule of the game
+ROBOT_SPEED = 0.46  # m/s, about the drive limit
 
 
 def _draw(seed, salt, count, k):
@@ -49,17 +52,17 @@ def _draw(seed, salt, count, k):
 
 def layout(seed):
     """The start of one seed: slots, crate poses, patrol phase, robot pose."""
-    rack = _draw(seed, "rack", len(SLOT_Y), CRATES)
-    drop = _draw(seed, "drop", len(SLOT_Y), CRATES)
+    rack = _draw(seed, "rack", len(SLOT_OFFSETS), CRATES)
+    drop = _draw(seed, "drop", len(SLOT_OFFSETS), CRATES)
     h = hashlib.sha256(f"{seed}:phase".encode()).digest()
     phase = round(int.from_bytes(h[:8], "big") % int(PERIOD_S * 1000) / 1000.0, 3)
     crates = {}
     for i in range(CRATES):
-        crates[f"crate{i}"] = (RACK_X, SLOT_Y[rack[i]], CRATE_REST_Z + 0.002)
+        crates[f"crate{i}"] = (RACK_X + SLOT_OFFSETS[rack[i]], RACK_Y, CRATE_REST_Z + 0.002)
     return {
         "seed": seed,
-        "rack_slots": [SLOT_Y[i] for i in rack],
-        "drop_slots": [SLOT_Y[i] for i in drop],
+        "rack_x": [round(RACK_X + SLOT_OFFSETS[i], 3) for i in rack],
+        "drop_x": [round(DROP_X + SLOT_OFFSETS[i], 3) for i in drop],
         "crates": crates,
         "officer_phase": phase,
         "robot_start": list(ROBOT_START),
@@ -75,7 +78,6 @@ def patrol(phase, t):
     """
     u = (t + phase) % PERIOD_S
     walk_s = (PATROL_TOP - PATROL_BOTTOM) / PATROL_SPEED  # 8.0 s
-    # order inside one period: walk up, pause at top, walk down, pause at bottom
     if u < walk_s:  # walking up, facing +y
         return PATROL_BOTTOM + PATROL_SPEED * u, math.pi / 2
     u -= walk_s
@@ -93,7 +95,6 @@ def _turn_angle(u, a0, a1):
     if u >= TURN_S:
         return a1
     f = u / TURN_S
-    # both turns pass through 0 rad (facing +x): +90 -> 0 -> -90 and -90 -> 0 -> +90
     return a0 * (1.0 - f)
 
 
@@ -116,18 +117,16 @@ def patrol_phase_kind(phase, t):
 def describe(seed):
     """The layout in numbers for scan_layouts.py: reach, ways, timing, and what is wrong."""
     lay = layout(seed)
-    # robot travel: for every crate from its stand to the drop-off stand and back
     way = 0.0
     for i in range(CRATES):
-        ry, dy = lay["rack_slots"][i], lay["drop_slots"][i]
-        out = (math.dist((STAND_X[0], ry), (WAIT_X[0], ry))
-               + math.dist((WAIT_X[0], ry), (WAIT_X[1], dy))
-               + math.dist((WAIT_X[1], dy), (STAND_X[1], dy)))
-        back = (math.dist((STAND_X[1], dy), (WAIT_X[1], dy))
-                + math.dist((WAIT_X[1], dy), (WAIT_X[0], ry))
-                + math.dist((WAIT_X[0], ry), (STAND_X[0], ry)))
+        sx, dx = lay["rack_x"][i], lay["drop_x"][i]
+        out = (math.dist((sx, STAND_Y), (WAIT_X[0], WAIT_Y))
+               + math.dist((WAIT_X[0], WAIT_Y), (WAIT_X[1], WAIT_Y))
+               + math.dist((WAIT_X[1], WAIT_Y), (dx, STAND_Y)))
+        back = (math.dist((dx, STAND_Y), (WAIT_X[1], WAIT_Y))
+                + math.dist((WAIT_X[1], WAIT_Y), (WAIT_X[0], WAIT_Y))
+                + math.dist((WAIT_X[0], WAIT_Y), (sx, STAND_Y)))
         way += out + back
-    # exposed lane: the largest half width of the officer's view over the robot's lane
     tan = math.tan(math.radians(CONE_HALF_DEG))
     covered = 0.0
     for k in range(1, 200):
@@ -135,7 +134,7 @@ def describe(seed):
         covered = max(covered, min(tan * dy, math.sqrt(max(0.0, CONE_RANGE ** 2 - dy ** 2))))
     cross_s = (WAIT_X[1] - WAIT_X[0]) / ROBOT_SPEED
     window_s = (PATROL_TOP - PATROL_BOTTOM) / PATROL_SPEED + PAUSE_S  # walk away + pause
-    arm_s = 14.0  # rough: approach, close, lift, place, open, retreat per crate
+    arm_s = 26.0  # approach, close, lift, place, stow per crate
     wait_s = 5.0 * PERIOD_S / 2.0  # five crossings, half a period of waiting on average
     seconds = round(way / ROBOT_SPEED + 5 * arm_s + wait_s, 1)
     problems = []
@@ -144,12 +143,10 @@ def describe(seed):
     if cross_s + 0.6 > window_s:
         problems.append("the exposed lane is too wide to cross while the officer walks away")
     for i in range(CRATES):
-        if not -2.80 < lay["rack_slots"][i] < -2.00 or not -2.80 < lay["drop_slots"][i] < -2.00:
-            problems.append(f"slot {i} is off the pallet")
-    if any(b - a < 0.12 for a, b in zip(lay["rack_slots"], lay["rack_slots"][1:])):
-        problems.append("two crates on the rack touch")
-    if any(b - a < 0.12 for a, b in zip(lay["drop_slots"], lay["drop_slots"][1:])):
-        problems.append("two drop-off slots touch")
+        if not (DROP_X - 0.42 < lay["drop_x"][i] < DROP_X + 0.42):
+            problems.append(f"drop slot {i} is off the table")
+        if not (RACK_X - 0.42 < lay["rack_x"][i] < RACK_X + 0.42):
+            problems.append(f"rack slot {i} is off the table")
     return {
         "objects": CRATES,
         "way_m": round(way, 1),
@@ -160,11 +157,3 @@ def describe(seed):
         "problems": problems,
         "layout": lay,
     }
-
-
-
-
-
-
-
-
