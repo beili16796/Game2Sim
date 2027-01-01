@@ -49,7 +49,7 @@ python skills/game2sim/scripts/check_task.py tasks/rob-run-street-dropoff
 
 - Videos: [win, seed 100](results/videos/win-seed100.mp4) — one whole winning trial, sped up 10× on the long drives and back to real time 2 s before every delivery; [lose, seed 100](results/videos/lose-seed100.mp4) — the losing plan, real time from 2 s before the officer notices until the bust. Both show the plan, seed, score and current speed on screen with the hand-camera inset in the top-right corner. Rendered from the MuJoCo state only: the yellow cone is the drawn sight test and the text is an overlay; nothing else is added.
 - Recordings: a 20 Hz state recording of one win and one lose trial for every seed is in `recordings/` (not committed; rows hold the full `qpos`, base pose, score and events; the trial table and traces under `results/` hold the reported numbers).
-- What was checked in the original game, and what only in simulation: the sources are secondary (a news site quoting the official FAQ and two community guides); the rules were not checked against a copy of the game. Everything was checked in simulation only.
+- What was checked in the original game, and what only in simulation: the written sources are secondary (a news article quoting the official FAQ, a wiki page citing the help center, a review and a news article); ROB RUN is not installed here, so the rules were checked against those written sources only, not in the game. Everything else was checked in simulation only.
 - What was not tested: play in the original game — no; a learned policy — no; a real robot — no.
 - Checks that do not pass or do not apply, and why: see below, filled by the checker.
 
