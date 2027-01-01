@@ -1,11 +1,3 @@
-{"t": 60.16, "event": "dropped_good", "crate": "crate0", "score": 0.0}
-{"t": 60.8, "event": "rejected", "crate": "crate0", "score": 0.0}
-{"t": 141.08, "event": "dropped_good", "crate": "crate1", "score": 0.0}
-{"t": 141.58, "event": "rejected", "crate": "crate1", "score": 0.0}
-{"t": 221.34, "event": "dropped_good", "crate": "crate2", "score": 0.0}
-{"t": 221.86, "event": "rejected", "crate": "crate2", "score": 0.0}
-{"t": 301.64, "event": "dropped_good", "crate": "crate3", "score": 0.0}
-{"t": 302.16, "event": "rejected", "crate": "crate3", "score": 0.0}
-{"t": 382.28, "event": "dropped_good", "crate": "crate4", "score": 0.0}
-{"t": 382.78, "event": "rejected", "crate": "crate4", "score": 0.0}
+{"t": 59.78, "event": "dropped_good", "crate": "crate0", "score": 0.0}
+{"t": 60.3, "event": "rejected", "crate": "crate0", "score": 0.0}
 {"t": 1200.0, "event": "safety cap reached", "score": 0.0}

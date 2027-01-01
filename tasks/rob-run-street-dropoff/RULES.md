@@ -17,7 +17,7 @@ lane that separates them.
 
 Other numbers of the task, all our choices unless marked:
 
-- **The robot stands** 0.60 m from the centre of the crate it reaches (tables have their near edge 0.30 m from the robot's base).
+- **The robot stands** 0.67 m from the centre of the crate it reaches (the near edge of a table is 0.37 m from the robot's base).
 - **The officer walks** along x = 7.0 m between y = -0.6 m and y = 2.2 m at 0.35 m/s, pauses 2.0 s at each end and turns for 0.8 s inside the pause (period 20 s). The seed sets the patrol phase.
 - **The officer's eye** is at 1.6 m; the robot is seen if any of three points at 0.45, 0.95 and 1.30 m is inside the cone and a ray reaches it through the scene.
 - **The lane** between x = 4.95 m and x = 9.05 m at y = -2.40 m is exposed: standing there with the officer facing it, the robot is seen.

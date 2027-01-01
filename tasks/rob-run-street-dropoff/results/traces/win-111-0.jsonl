@@ -1,6 +1,6 @@
-{"t": 60.84, "event": "delivered", "crate": "crate0", "count": 1, "score": 1.0}
-{"t": 142.76, "event": "delivered", "crate": "crate1", "count": 2, "score": 2.0}
-{"t": 221.62, "event": "delivered", "crate": "crate2", "count": 3, "score": 3.0}
-{"t": 302.28, "event": "delivered", "crate": "crate3", "count": 4, "score": 4.0}
-{"t": 382.76, "event": "delivered", "crate": "crate4", "count": 5, "score": 5.0}
-{"t": 382.76, "event": "completed", "score": 5.0}
+{"t": 61.36, "event": "delivered", "crate": "crate0", "count": 1, "score": 1.0}
+{"t": 142.58, "event": "delivered", "crate": "crate1", "count": 2, "score": 2.0}
+{"t": 223.14, "event": "delivered", "crate": "crate2", "count": 3, "score": 3.0}
+{"t": 303.18, "event": "delivered", "crate": "crate3", "count": 4, "score": 4.0}
+{"t": 384.08, "event": "delivered", "crate": "crate4", "count": 5, "score": 5.0}
+{"t": 384.08, "event": "completed", "score": 5.0}

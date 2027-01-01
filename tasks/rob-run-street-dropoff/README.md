@@ -39,6 +39,12 @@ python skills/game2sim/scripts/check_task.py tasks/rob-run-street-dropoff
 ## Results
 
 <!-- results -->
+| Condition | Plan | Completed | Timeouts | Mean time (s) | Mean score of the game | Mean benchmark score |
+|---|---|---|---|---|---|---|
+| Winning plan | `win` | 16/16 | 0 | 376.82 | 5 |  |
+| Losing plan | `lose` | 0/16 | 0 | 33.27 | 0 |  |
+| Losing plan, tested rule off | `lose` | 16/16 | 0 | 375.35 | 5 |  |
+| Shortcut | `shortcut` | 0/16 | 16 | 1200 | 0 |  |
 <!-- /results -->
 
 - Videos: [win, seed 100](results/videos/win-seed100.mp4) — one whole winning trial, sped up 10× on the long drives and back to real time 2 s before every delivery; [lose, seed 100](results/videos/lose-seed100.mp4) — the losing plan, real time from 2 s before the officer notices until the bust. Both show the plan, seed, score and current speed on screen with the hand-camera inset in the top-right corner. Rendered from the MuJoCo state only: the yellow cone is the drawn sight test and the text is an overlay; nothing else is added.

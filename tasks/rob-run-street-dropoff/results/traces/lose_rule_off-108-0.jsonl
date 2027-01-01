@@ -1,15 +1,15 @@
 {"t": 31.44, "event": "noticed", "officer_y": 1.34, "score": 0.0}
-{"t": 51.54, "event": "delivered", "crate": "crate0", "count": 1, "score": 1.0}
+{"t": 52.96, "event": "delivered", "crate": "crate0", "count": 1, "score": 1.0}
 {"t": 71.42, "event": "noticed", "officer_y": 1.35, "score": 1.0}
-{"t": 111.62, "event": "noticed", "officer_y": 1.28, "score": 1.0}
-{"t": 131.8, "event": "delivered", "crate": "crate1", "count": 2, "score": 2.0}
-{"t": 151.46, "event": "noticed", "officer_y": 1.33, "score": 2.0}
+{"t": 111.66, "event": "noticed", "officer_y": 1.26, "score": 1.0}
+{"t": 132.8, "event": "delivered", "crate": "crate1", "count": 2, "score": 2.0}
+{"t": 151.52, "event": "noticed", "officer_y": 1.31, "score": 2.0}
 {"t": 191.52, "event": "noticed", "officer_y": 1.31, "score": 2.0}
-{"t": 213.36, "event": "delivered", "crate": "crate2", "count": 3, "score": 3.0}
-{"t": 231.54, "event": "noticed", "officer_y": 1.31, "score": 3.0}
+{"t": 212.94, "event": "delivered", "crate": "crate2", "count": 3, "score": 3.0}
+{"t": 231.58, "event": "noticed", "officer_y": 1.29, "score": 3.0}
 {"t": 271.54, "event": "noticed", "officer_y": 1.31, "score": 3.0}
-{"t": 292.4, "event": "delivered", "crate": "crate3", "count": 4, "score": 4.0}
-{"t": 311.56, "event": "noticed", "officer_y": 1.3, "score": 4.0}
-{"t": 351.44, "event": "noticed", "officer_y": 1.34, "score": 4.0}
-{"t": 391.58, "event": "noticed", "officer_y": 1.29, "score": 4.0}
-{"t": 1200.0, "event": "safety cap reached", "score": 4.0}
+{"t": 293.68, "event": "delivered", "crate": "crate3", "count": 4, "score": 4.0}
+{"t": 311.58, "event": "noticed", "officer_y": 1.29, "score": 4.0}
+{"t": 351.52, "event": "noticed", "officer_y": 1.31, "score": 4.0}
+{"t": 373.22, "event": "delivered", "crate": "crate4", "count": 5, "score": 5.0}
+{"t": 373.22, "event": "completed", "score": 5.0}
