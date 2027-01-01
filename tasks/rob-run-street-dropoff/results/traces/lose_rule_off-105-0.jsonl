@@ -1,0 +1,16 @@
+{"t": 32.78, "event": "noticed", "officer_y": 1.33, "score": 0.0}
+{"t": 52.76, "event": "delivered", "crate": "crate0", "count": 1, "score": 1.0}
+{"t": 72.68, "event": "noticed", "officer_y": 1.37, "score": 1.0}
+{"t": 112.88, "event": "noticed", "officer_y": 1.3, "score": 1.0}
+{"t": 133.44, "event": "delivered", "crate": "crate1", "count": 2, "score": 2.0}
+{"t": 152.8, "event": "noticed", "officer_y": 1.33, "score": 2.0}
+{"t": 192.86, "event": "noticed", "officer_y": 1.31, "score": 2.0}
+{"t": 216.86, "event": "delivered", "crate": "crate2", "count": 3, "score": 3.0}
+{"t": 232.94, "event": "noticed", "officer_y": 1.28, "score": 3.0}
+{"t": 272.84, "event": "noticed", "officer_y": 1.31, "score": 3.0}
+{"t": 294.42, "event": "delivered", "crate": "crate3", "count": 4, "score": 4.0}
+{"t": 312.86, "event": "noticed", "officer_y": 1.31, "score": 4.0}
+{"t": 352.76, "event": "noticed", "officer_y": 1.34, "score": 4.0}
+{"t": 390.3, "event": "dropped_good", "crate": "crate4", "score": 4.0}
+{"t": 412.9, "event": "noticed", "officer_y": 1.29, "score": 4.0}
+{"t": 1200.0, "event": "safety cap reached", "score": 4.0}

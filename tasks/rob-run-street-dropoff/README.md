@@ -20,11 +20,11 @@ through and set down in the drop-off bay without being seen.
 
 - Simulator and version, hardware, dependencies: MuJoCo 3.8.0, CPU physics, on a Windows 11 laptop with an RTX 5080 16 GB (used only to draw pictures and videos), Core Ultra 9 275HX, 32 GB RAM. `env/requirements.txt` installs `mujoco==3.8.0`, `numpy` and `pillow`.
 - Robot: wheeled base with one Franka Emika Panda arm (MuJoCo Menagerie `franka_emika_panda`, Apache-2.0) and its two-finger gripper, one robot. The wheeled platform and its two drive wheels are built by code in `env/assets/panda/panda_mobile.xml`; the arm and gripper are unchanged from the Menagerie model. The catalog lists a wheeled robot with a gripper.
-- What the policy sees: the robot's head camera (MuJoCo Menagerie Panda does not carry a camera; the scene camera `head_camera` above the arm looks along the arm's forward direction), the pose of the robot and of its held crate, and the officer's current position and facing direction. The reference plans read the true state.
+- What the policy sees: the robot's own camera (`robot_cam`, 70° field of view, mounted in the Panda's palm looking down along the gripper), the pose of the robot and of the crate it holds, the position of the crates, and the officer's position and facing direction. The reference plans read the true state and do not use the camera.
 - What the policy controls: the wheels (differential speed command in m/s turned into rad/s actuator commands at 50 Hz), the seven arm joints (position commands through the model's position actuators), and the gripper tendon (0 closed, 255 open).
 - Start and seeds: a seed chooses five of six goods slots on the goods table, five of six slots on the drop-off table, and the phase of the officer's patrol (20 s period). Seeds 100–115 are the reported table; 0–99 and other seeds were only used while building.
 - Your own policy: a policy is a generator function of `policies/plans.py` that receives the `Panda` robot of `env.sim.Sim`; `run_trials.py tasks/rob-run-street-dropoff --try <name>` plays it and leaves the table alone. The robot object allows `drive_to(x, y)`, `turn_to(yaw)`, `grasp(crate)`, `place(x, y, table_z)`, `drop(...)`, `back_off()`, `arm_stow()`, `wait(s)` and `wait_for_patrol('up_start'|'down_start')`, and exposes `sim`, `sim.layout`, `sim.game`, `tip_pose()` and `base_xy()`.
-- What is simplified: one officer is a mocap figure without collisions; the robot is a custom wheeled platform with the Menagerie Panda arm; the goods are light crates (0.08 kg); the gripper friction is raised to hold them; deliveries count after a settle time; there is no other character, no combat and no alarm.
+- What is simplified: the crates are light boxes (0.08 kg) that slide and tip but never break or spill; the gripper friction is raised so the light parcels are held; the goods are carried one at a time in the gripper instead of a backpack; the officer is a mocap figure with no collision body and a drawn vision cone (the cone is only a picture of the sight test, not a sensor); deliveries count after 0.5 s of rest; the base is a free-joint wheeled platform held in place by a station-keeping controller while the arm moves; there is no other character, no combat and no alarm.
 
 ## Run it
 
@@ -40,9 +40,11 @@ python skills/game2sim/scripts/check_task.py tasks/rob-run-street-dropoff
 <!-- results -->
 <!-- /results -->
 
-- Videos: TODO
-- What was checked in the original game, and what only in simulation: the sources are secondary (a news site quoting the official FAQ and two community guides); rules were not checked against a copy of the game.
-- Checks that do not pass or do not apply, and why: none yet recorded.
+- Videos: [win, seed 100](results/videos/win-seed100.mp4) — one whole winning trial, sped up 10× on the long drives and back to real time 2 s before every delivery; [lose, seed 100](results/videos/lose-seed100.mp4) — the losing plan, real time from 2 s before the officer notices until the bust. Both show the plan, seed, score and current speed on screen with the hand-camera inset in the top-right corner. Rendered from the MuJoCo state only: the yellow cone is the drawn sight test and the text is an overlay; nothing else is added.
+- Recordings: a 20 Hz state recording of one win and one lose trial for every seed is in `recordings/` (not committed; rows hold the full `qpos`, base pose, score and events; the trial table and traces under `results/` hold the reported numbers).
+- What was checked in the original game, and what only in simulation: the sources are secondary (a news site quoting the official FAQ and two community guides); the rules were not checked against a copy of the game. Everything was checked in simulation only.
+- What was not tested: play in the original game — no; a learned policy — no; a real robot — no.
+- Checks that do not pass or do not apply, and why: see below, filled by the checker.
 
 ## Work record
 

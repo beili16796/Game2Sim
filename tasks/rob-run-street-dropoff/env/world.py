@@ -1,4 +1,4 @@
-"""The street block of one seed, in numbers, without a simulator.
+﻿"""The street block of one seed, in numbers, without a simulator.
 
 A seed changes which five of the six goods slots carry crates, which five of the six
 drop-off slots are used, and the phase of the officer's patrol. Everything else is
@@ -21,7 +21,7 @@ CRATE_REST_Z = PALLET_TOP + CRATE_HALF[2]  # 0.33 on either table
 DROP_REST_Z = PALLET_TOP + CRATE_HALF[2]
 DROP_ZONE = (DROP_X - 0.44, DROP_X + 0.44, DROP_Y - 0.36, DROP_Y + 0.36, 0.28, 0.50)
 
-STAND_Y = -2.75  # the robot stands on the lane side of a table, facing -y
+STAND_Y = -2.68  # the robot stands on the lane side of a table, facing -y (clear of the table edge when it turns)
 WAIT_X = (4.95, 9.05)  # waiting spots outside the exposed lane
 WAIT_Y = -2.40
 ROBOT_START = (2.55, -2.40, 0.0)  # x, y, yaw
@@ -157,3 +157,4 @@ def describe(seed):
         "problems": problems,
         "layout": lay,
     }
+
