@@ -297,6 +297,7 @@ main > .deep { width: 100%; background: var(--ink); color: #fff; padding: clamp(
 .levels .n { font-weight: 500; color: var(--blue); margin-top: 14px }
 .levels h4 { margin: 2px 0 6px }
 .levels p { line-height: 1.5; text-wrap: pretty }
+.levels .full { display: flex; gap: 20px; margin-top: 8px }
 .levels + .lead { margin-top: clamp(40px, 4.4vw, 64px) }
 .screen { position: relative; margin-top: 26px; border-radius: var(--r); overflow: hidden; background: #10151b }
 .screen video { width: 100%; aspect-ratio: 16 / 9; object-fit: cover }
