@@ -1,0 +1,114 @@
+<mujoco model="rob-run-street-dropoff">
+
+  <include file="assets/tiago/tiago_position.xml"/>
+
+  <option timestep="0.01" integrator="implicitfast" cone="elliptic" impratio="10"/>
+
+  <visual>
+    <global offwidth="1280" offheight="720" fovy="45"/>
+    <quality shadowsize="4096"/>
+    <headlight ambient="0.36 0.36 0.38" diffuse="0.42 0.42 0.42" specular="0.10 0.10 0.10"/>
+    <map znear="0.01" zfar="70"/>
+  </visual>
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.24 0.34 0.52" rgb2="0.92 0.74 0.56" width="512" height="3072"/>
+    <texture name="t_asphalt" type="2d" file="assets/tiago/assets/tex/asphalt.png"/>
+    <texture name="t_concrete" type="2d" file="assets/tiago/assets/tex/concrete.png"/>
+    <texture name="t_brick" type="2d" file="assets/tiago/assets/tex/brick.png"/>
+    <texture name="t_wood" type="2d" file="assets/tiago/assets/tex/wood.png"/>
+    <texture name="t_metal" type="2d" file="assets/tiago/assets/tex/metal.png"/>
+    <texture name="t_sidewalk" type="2d" file="assets/tiago/assets/tex/sidewalk.png"/>
+    <texture name="t_crate" type="2d" file="assets/tiago/assets/tex/crate.png"/>
+    <texture name="t_sign_mart" type="2d" file="assets/tiago/assets/tex/sign_mart.png"/>
+    <texture name="t_sign_drop" type="2d" file="assets/tiago/assets/tex/sign_drop.png"/>
+
+    <material name="m_asphalt" texture="t_asphalt" texrepeat="0.35 0.35" texuniform="true" reflectance="0.04" specular="0.2" shininess="0.25"/>
+    <material name="m_concrete" texture="t_concrete" texrepeat="0.4 0.4" texuniform="true" reflectance="0.02" specular="0.12" shininess="0.2"/>
+    <material name="m_brick" texture="t_brick" texrepeat="1.25 1.92" texuniform="true" reflectance="0.02" specular="0.12" shininess="0.2"/>
+    <material name="m_wood" texture="t_wood" texrepeat="2 2" texuniform="true" reflectance="0.02" specular="0.15" shininess="0.2"/>
+    <material name="m_metal" texture="t_metal" texrepeat="1 1" texuniform="true" reflectance="0.25" specular="0.5" shininess="0.6"/>
+    <material name="m_sidewalk" texture="t_sidewalk" texrepeat="2 2" texuniform="true" reflectance="0.03" specular="0.15" shininess="0.2"/>
+    <material name="m_crate" texture="t_crate" texrepeat="5 5" texuniform="true" reflectance="0.02" specular="0.12" shininess="0.2"/>
+    <material name="m_sign_mart" texture="t_sign_mart" texrepeat="1 1" texuniform="false" specular="0.3" shininess="0.4"/>
+    <material name="m_sign_drop" texture="t_sign_drop" texrepeat="1 1" texuniform="false" specular="0.3" shininess="0.4"/>
+    <material name="m_glass" rgba="0.03 0.05 0.07 1" specular="0.9" shininess="0.9" reflectance="0.5"/>
+    <material name="m_dark" rgba="0.11 0.11 0.12 1" specular="0.3" shininess="0.4"/>
+    <material name="m_yellow" rgba="0.88 0.68 0.08 1" specular="0.2" shininess="0.3"/>
+    <material name="m_red" rgba="0.46 0.11 0.09 1" specular="0.15" shininess="0.2"/>
+    <material name="m_navy" rgba="0.07 0.11 0.22 1" specular="0.25" shininess="0.4"/>
+    <material name="m_skin" rgba="0.72 0.55 0.42 1" specular="0.2" shininess="0.3"/>
+    <material name="m_cap" rgba="0.04 0.06 0.12 1" specular="0.25" shininess="0.4"/>
+    <material name="m_cone" rgba="1.0 0.82 0.2 0.14" specular="0" shininess="0.1"/>
+
+    <mesh name="cone_mesh" vertex="0.100 0.000 0.075  3.906 -1.775 0.075  4.077 -1.350 0.075  0.100 0.000 0.055  4.077 -1.350 0.055  3.906 -1.775 0.055  0.100 0.000 0.075  4.077 -1.350 0.075  4.200 -0.909 0.075  0.100 0.000 0.055  4.200 -0.909 0.055  4.077 -1.350 0.055  0.100 0.000 0.075  4.200 -0.909 0.075  4.275 -0.457 0.075  0.100 0.000 0.055  4.275 -0.457 0.055  4.200 -0.909 0.055  0.100 0.000 0.075  4.275 -0.457 0.075  4.300 0.000 0.075  0.100 0.000 0.055  4.300 0.000 0.055  4.275 -0.457 0.055  0.100 0.000 0.075  4.300 0.000 0.075  4.275 0.457 0.075  0.100 0.000 0.055  4.275 0.457 0.055  4.300 0.000 0.055  0.100 0.000 0.075  4.275 0.457 0.075  4.200 0.909 0.075  0.100 0.000 0.055  4.200 0.909 0.055  4.275 0.457 0.055  0.100 0.000 0.075  4.200 0.909 0.075  4.077 1.350 0.075  0.100 0.000 0.055  4.077 1.350 0.055  4.200 0.909 0.055  0.100 0.000 0.075  4.077 1.350 0.075  3.906 1.775 0.075  0.100 0.000 0.055  3.906 1.775 0.055  4.077 1.350 0.055  3.906 -1.775 0.055  4.077 -1.350 0.055  4.077 -1.350 0.075  3.906 -1.775 0.055  4.077 -1.350 0.075  3.906 -1.775 0.075  4.077 -1.350 0.055  4.200 -0.909 0.055  4.200 -0.909 0.075  4.077 -1.350 0.055  4.200 -0.909 0.075  4.077 -1.350 0.075  4.200 -0.909 0.055  4.275 -0.457 0.055  4.275 -0.457 0.075  4.200 -0.909 0.055  4.275 -0.457 0.075  4.200 -0.909 0.075  4.275 -0.457 0.055  4.300 0.000 0.055  4.300 0.000 0.075  4.275 -0.457 0.055  4.300 0.000 0.075  4.275 -0.457 0.075  4.300 0.000 0.055  4.275 0.457 0.055  4.275 0.457 0.075  4.300 0.000 0.055  4.275 0.457 0.075  4.300 0.000 0.075  4.275 0.457 0.055  4.200 0.909 0.055  4.200 0.909 0.075  4.275 0.457 0.055  4.200 0.909 0.075  4.275 0.457 0.075  4.200 0.909 0.055  4.077 1.350 0.055  4.077 1.350 0.075  4.200 0.909 0.055  4.077 1.350 0.075  4.200 0.909 0.075  4.077 1.350 0.055  3.906 1.775 0.055  3.906 1.775 0.075  4.077 1.350 0.055  3.906 1.775 0.075  4.077 1.350 0.075  0.100 0.000 0.055  3.906 -1.775 0.055  3.906 -1.775 0.075  0.100 0.000 0.055  3.906 -1.775 0.075  0.100 0.000 0.075  0.100 0.000 0.055  3.906 1.775 0.055  3.906 1.775 0.075  0.100 0.000 0.055  3.906 1.775 0.075  0.100 0.000 0.075"/>
+  </asset>
+
+  <worldbody>
+    <light name="sun" directional="true" pos="0 0 9" dir="0.42 0.30 -0.86" diffuse="0.72 0.64 0.54" specular="0.25 0.22 0.18" castshadow="true"/>
+    <light name="lamp1" pos="1.2 -3.05 3.38" dir="0 0 -1" mode="fixed" diffuse="1.0 0.78 0.50" specular="0.30 0.24 0.14" attenuation="1 0.08 0.012" castshadow="false"/>
+    <light name="lamp2" pos="8.4 -3.05 3.38" dir="0 0 -1" mode="fixed" diffuse="1.0 0.78 0.50" specular="0.30 0.24 0.14" attenuation="1 0.08 0.012" castshadow="false"/>
+    <light name="wall_lamp" pos="7.0 4.5 3.1" dir="0 -1 -0.6" mode="fixed" diffuse="0.85 0.88 0.95" specular="0.2 0.2 0.2" attenuation="1 0.05 0.008" castshadow="false"/>
+
+    <geom name="floor" type="plane" pos="7 0 0" size="16 7 0.05" material="m_asphalt" contype="1" conaffinity="1"/>
+    <geom name="sidewalk_near" type="box" pos="7 -4.0 0.02" size="9.6 0.72 0.02" material="m_sidewalk" contype="1" conaffinity="1"/>
+    <geom name="sidewalk_far" type="box" pos="7 4.0 0.02" size="9.6 0.72 0.02" material="m_sidewalk" contype="1" conaffinity="1"/>
+    <geom name="wall_shop" type="box" pos="7 -4.95 1.8" size="9.8 0.18 1.8" material="m_brick" contype="1" conaffinity="1"/>
+    <geom name="wall_far" type="box" pos="7 4.95 1.8" size="9.8 0.18 1.8" material="m_concrete" contype="1" conaffinity="1"/>
+    <geom name="wall_left" type="box" pos="-2.4 0 1.8" size="0.18 5.2 1.8" material="m_concrete" contype="1" conaffinity="1"/>
+    <geom name="wall_right" type="box" pos="16.4 0 1.8" size="0.18 5.2 1.8" material="m_concrete" contype="1" conaffinity="1"/>
+
+    <geom name="shop_window" type="box" pos="4.45 -4.72 1.45" size="1.15 0.04 0.72" material="m_glass" contype="0" conaffinity="0"/>
+    <geom name="shop_door" type="box" pos="2.0 -4.72 1.08" size="0.45 0.05 1.08" material="m_dark" contype="0" conaffinity="0"/>
+    <geom name="shop_sign" type="box" pos="3.25 -4.66 2.62" size="1.95 0.05 0.30" material="m_sign_mart" contype="0" conaffinity="0"/>
+    <geom name="awning" type="box" pos="3.25 -4.02 2.22" size="1.95 0.55 0.025" euler="0.22 0 0" material="m_red" contype="0" conaffinity="0"/>
+
+    <geom name="pallet_goods" type="box" pos="3.20 -2.4 0.15" size="0.30 0.40 0.15" material="m_wood" contype="1" conaffinity="1"/>
+    <geom name="pallet_drop" type="box" pos="10.65 -2.4 0.15" size="0.30 0.40 0.15" material="m_wood" contype="1" conaffinity="1"/>
+    <geom name="mark_n" type="box" pos="10.65 -2.82 0.006" size="0.32 0.015 0.006" material="m_yellow" contype="0" conaffinity="0"/>
+    <geom name="mark_s" type="box" pos="10.65 -1.98 0.006" size="0.32 0.015 0.006" material="m_yellow" contype="0" conaffinity="0"/>
+    <geom name="mark_w" type="box" pos="10.33 -2.4 0.006" size="0.015 0.42 0.006" material="m_yellow" contype="0" conaffinity="0"/>
+    <geom name="mark_e" type="box" pos="10.97 -2.4 0.006" size="0.015 0.42 0.006" material="m_yellow" contype="0" conaffinity="0"/>
+
+    <geom name="van_body" type="box" pos="12.25 -3.9 1.02" size="1.45 0.68 0.72" material="m_metal" contype="1" conaffinity="1"/>
+    <geom name="van_cab_window" type="box" pos="13.38 -3.9 1.42" size="0.22 0.69 0.26" material="m_glass" contype="0" conaffinity="0"/>
+    <geom name="van_bumper" type="box" pos="10.78 -3.9 0.52" size="0.05 0.66 0.10" material="m_dark" contype="0" conaffinity="0"/>
+    <geom name="van_wheel_1" type="cylinder" pos="11.45 -3.2 0.32" euler="1.5708 0 0" size="0.32 0.12" material="m_dark" contype="0" conaffinity="0"/>
+    <geom name="van_wheel_2" type="cylinder" pos="11.45 -4.6 0.32" euler="1.5708 0 0" size="0.32 0.12" material="m_dark" contype="0" conaffinity="0"/>
+    <geom name="van_wheel_3" type="cylinder" pos="13.1 -3.2 0.32" euler="1.5708 0 0" size="0.32 0.12" material="m_dark" contype="0" conaffinity="0"/>
+    <geom name="van_wheel_4" type="cylinder" pos="13.1 -4.6 0.32" euler="1.5708 0 0" size="0.32 0.12" material="m_dark" contype="0" conaffinity="0"/>
+
+    <geom name="drop_sign" type="box" pos="10.65 -3.02 1.25" size="0.50 0.03 0.17" material="m_sign_drop" contype="0" conaffinity="0"/>
+    <geom name="drop_sign_pole" type="cylinder" pos="10.65 -3.02 0.60" size="0.03 0.60" material="m_dark" contype="0" conaffinity="0"/>
+
+    <geom name="lamp1_pole" type="cylinder" pos="1.2 -3.25 1.75" size="0.045 1.75" material="m_dark" contype="1" conaffinity="1"/>
+    <geom name="lamp1_head" type="box" pos="1.2 -3.10 3.50" size="0.12 0.20 0.05" material="m_dark" contype="0" conaffinity="0"/>
+    <geom name="lamp2_pole" type="cylinder" pos="8.4 -3.25 1.75" size="0.045 1.75" material="m_dark" contype="1" conaffinity="1"/>
+    <geom name="lamp2_head" type="box" pos="8.4 -3.10 3.50" size="0.12 0.20 0.05" material="m_dark" contype="0" conaffinity="0"/>
+
+    <geom name="bin" type="cylinder" pos="0.55 -3.02 0.28" size="0.24 0.28" material="m_dark" contype="1" conaffinity="1"/>
+    <geom name="stack_crate_1" type="box" pos="14.1 -3.05 0.22" size="0.24 0.24 0.22" material="m_crate" contype="1" conaffinity="1"/>
+    <geom name="stack_crate_2" type="box" pos="14.1 -3.05 0.56" size="0.20 0.20 0.12" material="m_crate" contype="1" conaffinity="1"/>
+
+    <body name="officer" mocap="true" pos="7 2.2 0" quat="0.7071 0 0 0.7071">
+      <geom name="off_leg_l" type="capsule" fromto="0 0.08 0.08 0 0.08 0.84" size="0.075" material="m_navy" contype="0" conaffinity="0" group="4"/>
+      <geom name="off_leg_r" type="capsule" fromto="0 -0.08 0.08 0 -0.08 0.84" size="0.075" material="m_navy" contype="0" conaffinity="0" group="4"/>
+      <geom name="off_torso" type="capsule" fromto="0 0 0.86 0 0 1.40" size="0.165" material="m_navy" contype="0" conaffinity="0" group="4"/>
+      <geom name="off_arm_l" type="capsule" fromto="0.02 0.21 1.34 0.06 0.24 0.94" size="0.055" material="m_navy" contype="0" conaffinity="0" group="4"/>
+      <geom name="off_arm_r" type="capsule" fromto="0.02 -0.21 1.34 0.06 -0.24 0.94" size="0.055" material="m_navy" contype="0" conaffinity="0" group="4"/>
+      <geom name="off_head" type="sphere" pos="0.02 0 1.60" size="0.115" material="m_skin" contype="0" conaffinity="0" group="4"/>
+      <geom name="off_cap" type="cylinder" pos="0.02 0 1.70" size="0.13 0.035" material="m_cap" contype="0" conaffinity="0" group="4"/>
+      <geom name="off_brim" type="box" pos="0.13 0 1.685" size="0.075 0.095 0.012" material="m_cap" contype="0" conaffinity="0" group="4"/>
+      <geom name="off_cone" type="mesh" mesh="cone_mesh" material="m_cone" contype="0" conaffinity="0" group="4"/>
+    </body>
+
+            <body name="crate0" pos="3.20 -2.68 0.362"><freejoint name="crate0_free"/><geom name="crate0_geom" type="box" size="0.045 0.05 0.045" mass="0.12" friction="1.0 0.02 0.001" material="m_crate" group="2"/><geom name="crate0_post_a" type="box" pos="0.06 0 0.085" size="0.008 0.008 0.043" mass="0.01" friction="1.0 0.02 0.001" material="m_dark" group="2"/><geom name="crate0_post_b" type="box" pos="-0.06 0 0.085" size="0.008 0.008 0.043" mass="0.01" friction="1.0 0.02 0.001" material="m_dark" group="2"/><geom name="crate0_bar" type="box" pos="0 0 0.132" size="0.06 0.008 0.012" mass="0.02" friction="1.0 0.02 0.001" material="m_dark" group="2"/></body>
+    <body name="crate1" pos="3.20 -2.54 0.362"><freejoint name="crate1_free"/><geom name="crate1_geom" type="box" size="0.045 0.05 0.045" mass="0.12" friction="1.0 0.02 0.001" material="m_crate" group="2"/><geom name="crate1_post_a" type="box" pos="0.06 0 0.085" size="0.008 0.008 0.043" mass="0.01" friction="1.0 0.02 0.001" material="m_dark" group="2"/><geom name="crate1_post_b" type="box" pos="-0.06 0 0.085" size="0.008 0.008 0.043" mass="0.01" friction="1.0 0.02 0.001" material="m_dark" group="2"/><geom name="crate1_bar" type="box" pos="0 0 0.132" size="0.06 0.008 0.012" mass="0.02" friction="1.0 0.02 0.001" material="m_dark" group="2"/></body>
+    <body name="crate2" pos="3.20 -2.4 0.362"><freejoint name="crate2_free"/><geom name="crate2_geom" type="box" size="0.045 0.05 0.045" mass="0.12" friction="1.0 0.02 0.001" material="m_crate" group="2"/><geom name="crate2_post_a" type="box" pos="0.06 0 0.085" size="0.008 0.008 0.043" mass="0.01" friction="1.0 0.02 0.001" material="m_dark" group="2"/><geom name="crate2_post_b" type="box" pos="-0.06 0 0.085" size="0.008 0.008 0.043" mass="0.01" friction="1.0 0.02 0.001" material="m_dark" group="2"/><geom name="crate2_bar" type="box" pos="0 0 0.132" size="0.06 0.008 0.012" mass="0.02" friction="1.0 0.02 0.001" material="m_dark" group="2"/></body>
+    <body name="crate3" pos="3.20 -2.26 0.362"><freejoint name="crate3_free"/><geom name="crate3_geom" type="box" size="0.045 0.05 0.045" mass="0.12" friction="1.0 0.02 0.001" material="m_crate" group="2"/><geom name="crate3_post_a" type="box" pos="0.06 0 0.085" size="0.008 0.008 0.043" mass="0.01" friction="1.0 0.02 0.001" material="m_dark" group="2"/><geom name="crate3_post_b" type="box" pos="-0.06 0 0.085" size="0.008 0.008 0.043" mass="0.01" friction="1.0 0.02 0.001" material="m_dark" group="2"/><geom name="crate3_bar" type="box" pos="0 0 0.132" size="0.06 0.008 0.012" mass="0.02" friction="1.0 0.02 0.001" material="m_dark" group="2"/></body>
+    <body name="crate4" pos="3.20 -2.12 0.362"><freejoint name="crate4_free"/><geom name="crate4_geom" type="box" size="0.045 0.05 0.045" mass="0.12" friction="1.0 0.02 0.001" material="m_crate" group="2"/><geom name="crate4_post_a" type="box" pos="0.06 0 0.085" size="0.008 0.008 0.043" mass="0.01" friction="1.0 0.02 0.001" material="m_dark" group="2"/><geom name="crate4_post_b" type="box" pos="-0.06 0 0.085" size="0.008 0.008 0.043" mass="0.01" friction="1.0 0.02 0.001" material="m_dark" group="2"/><geom name="crate4_bar" type="box" pos="0 0 0.132" size="0.06 0.008 0.012" mass="0.02" friction="1.0 0.02 0.001" material="m_dark" group="2"/></body>
+
+    <camera name="player" pos="0.9 3.1 4.8" xyaxes="-0.6060 -0.7954 0.0000 0.3896 -0.2969 0.8718"/>
+    <camera name="close" pos="9.0 0.9 2.3" xyaxes="-0.8944 -0.4472 0.0000 0.2172 -0.4344 0.8741"/>
+  </worldbody>
+</mujoco>
