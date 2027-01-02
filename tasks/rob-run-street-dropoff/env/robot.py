@@ -48,7 +48,7 @@ def rot_err(rt, r):
     return 0.5 * np.array([e[2, 1] - e[1, 2], e[0, 2] - e[2, 0], e[1, 0] - e[0, 1]])
 
 
-class Panda:
+class Robot:
     def __init__(self, sim):
         self.sim = sim
         m, d = sim.model, sim.data
@@ -68,6 +68,10 @@ class Panda:
             self._arm_names[m.body(n).id] = "arm"
         for n in ("base", "wheel_l", "wheel_r", "caster_f", "caster_bl", "caster_br"):
             self._arm_names[m.body(n).id] = "body"
+        self.finger_bodies = [m.body("left_finger").id, m.body("right_finger").id]
+        self.bell_qadr = m.jnt_qposadr[m.joint("bell_slide").id]
+        self._own = {m.body("link1").id, m.body("link2").id, m.body("link3").id, m.body("link4").id, m.body("link5").id, m.body("link6").id, m.body("link7").id, m.body("hand").id, m.body("left_finger").id, m.body("right_finger").id}
+        self._gripper = {m.body("hand").id, m.body("left_finger").id, m.body("right_finger").id}
         self._ikd = mujoco.MjData(m)
         self._v_cmd, self._w_cmd = 0.0, 0.0
         self._hold = None
@@ -113,6 +117,8 @@ class Panda:
             n1, n2 = self._arm_names.get(b1, ""), self._arm_names.get(b2, "")
             if (n1 == "arm" and n2 == "body") or (n1 == "body" and n2 == "arm"):
                 return True
+            if b1 in self._own and b2 in self._own and not (b1 in self._gripper and b2 in self._gripper):
+                return True
         return False
 
     def _solve_from(self, target, r_target, seed, iters, damp, tol, wrot):
@@ -132,7 +138,10 @@ class Panda:
             jacr = np.zeros((3, m.nv))
             mujoco.mj_jac(m, d, jacp, jacr, p, self.hand)
             j = np.vstack([jacp[:, self.arm_dadr], wrot * jacr[:, self.arm_dadr]])
-            dq = j.T @ np.linalg.solve(j @ j.T + damp * damp * np.eye(6), np.concatenate([ep, wrot * er]))
+            ji = j.T @ np.linalg.solve(j @ j.T + damp * damp * np.eye(6), np.eye(6))
+            dq = ji @ np.concatenate([ep, wrot * er])
+            if j.shape[1] > 6:  # redundant arm: stay near the seed in the null space (no winding, no branch jumps)
+                dq = dq + 0.05 * ((np.eye(j.shape[1]) - ji @ j) @ (np.asarray(seed) - q))
             q = np.clip(q + dq, self.arm_lo, self.arm_hi)
             d.qpos[self.arm_qadr] = q
         mujoco.mj_forward(m, d)
@@ -141,21 +150,26 @@ class Panda:
         return q, e, er, self._self_hit(d)
 
     def solve_ik(self, target, r_target, q_start=None, iters=160, damp=0.05, tol=1.5e-3, wrot=0.5):
-        """Damped-least-squares IK; tries several seeds and keeps a collision-free solution when one exists."""
-        seeds = []
-        if q_start is not None:
-            seeds.append(np.asarray(q_start, float))
-        seeds.append(self.d.qpos[self.arm_qadr].copy())
-        seeds += [HOME_Q.copy(), np.array([0.0, 0.3, 0.0, -1.9, 0.0, 2.1, 0.8]),
-                  np.array([0.0, -0.3, 0.0, -1.5, 0.0, 1.4, -0.8])]
-        best = None
+        """Damped-least-squares IK seeded near q_start; a collision-free solution close to q_start wins first."""
+        ref = np.asarray(q_start, float) if q_start is not None else self.d.qpos[self.arm_qadr].copy()
+        seeds = [ref, self.d.qpos[self.arm_qadr].copy(), HOME_Q.copy()]
+        for dq in (0.12, -0.12, 0.3, -0.3):
+            seeds.append(np.clip(ref + dq, self.arm_lo, self.arm_hi))
+        seeds.append(np.clip(HOME_Q + 0.4, self.arm_lo, self.arm_hi))
+        best_ok, best = None, None
         for seed in seeds:
             q, e, er, hit = self._solve_from(target, r_target, seed, iters, damp, tol, wrot)
             score = e + 0.05 * er + (10.0 if hit else 0.0)
             if e < 0.004 and er < 0.05 and not hit:
-                return q, e, er
+                dist = float(np.linalg.norm(q - ref))
+                if dist < 0.35:
+                    return q, e, er
+                if best_ok is None or dist < best_ok[0]:
+                    best_ok = (dist, q, e, er)
             if best is None or score < best[0]:
                 best = (score, q, e, er)
+        if best_ok is not None:
+            return best_ok[1], best_ok[2], best_ok[3]
         return best[1], best[2], best[3]
 
     # ---------- low-level stepping ----------
@@ -175,8 +189,8 @@ class Panda:
         dx, dy = hx - px, hy - py
         ex_b = math.cos(yaw) * dx + math.sin(yaw) * dy
         ey_b = -math.sin(yaw) * dx + math.cos(yaw) * dy
-        v = clamp(1.2 * ex_b, -0.12, 0.12)
-        w = clamp(1.5 * ey_b + 2.0 * wrap(hyaw - yaw), -0.8, 0.8)
+        v = clamp(2.5 * ex_b, -0.30, 0.30)
+        w = clamp(2.0 * ey_b + 2.5 * wrap(hyaw - yaw), -1.2, 1.2)
         self._wheels(v, w)
 
     def _tick(self):
@@ -323,6 +337,29 @@ class Panda:
                 q2, _, _ = self.solve_ik(target + err, r_target, q_start=self.d.qpos[self.arm_qadr].copy())
                 yield from self.move_arm_to(q2, seconds=0.18, settle=0.10)
 
+    def press_bell(self):
+        """Close the fingers, centre above the counter bell, press the cap down 6 mm, and lift."""
+        rg = r_down(0.0)
+        bx, by, bz = world.BELL
+        self.hold()
+        self.close_fingers()
+        yield from self.wait(0.6)
+        above = np.array([bx, by, bz + 0.14])
+        yield from self.move_tip_to(above, rg, seconds=0.8, steps=8, settle=0.10)
+        p0, _ = self.tip_pose()
+        target = np.array([bx, by, bz - 0.03])
+        steps = 16
+        for k in range(1, steps + 1):
+            if self.d.qpos[self.bell_qadr] > world.BELL_DEPTH:
+                break
+            pt = p0 + (target - p0) * (k / steps)
+            q, _, _ = self.solve_ik(pt, rg, q_start=self.d.qpos[self.arm_qadr].copy())
+            yield from self.move_arm_to(q, seconds=0.07, settle=0.03)
+        yield from self.wait(0.2)
+        yield from self.move_tip_to(above, rg, seconds=0.4, steps=4, settle=0.05, refine=False)
+        self.open_fingers()
+        self.release()
+
     def arm_stow(self, seconds=0.6):
         """Raise the hand to a neutral pose above the base (Cartesian), then fold to home."""
         yield from self.move_tip_to(self.stow_target(), r_down(0.0), seconds=0.6, steps=6, settle=0.08)
@@ -376,7 +413,6 @@ class Panda:
         yield from self.move_tip_to(at, rg, seconds=0.6, steps=8, settle=0.10)
         self.open_fingers()
         yield from self.wait(0.6)
-        yield from self.arm_stow(seconds=0.5)
         self.release()
 
 

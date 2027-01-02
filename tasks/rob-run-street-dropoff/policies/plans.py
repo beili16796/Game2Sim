@@ -39,6 +39,7 @@ def _route(robot, trigger, toss=False):
             yield from robot.drop(dx, world.DROP_Y, world.PALLET_TOP)
         else:
             yield from robot.place(dx, world.DROP_Y, world.PALLET_TOP)
+        yield from robot.press_bell()
         yield from robot.arm_stow()
         yield from robot.back_off(0.30)
         # 6. go back to the waiting spot and wait for the same phase to cross back

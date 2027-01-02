@@ -8,7 +8,7 @@ import numpy as np
 
 from env import world
 from env.detect import Held, Slide, inside, seen
-from env.robot import DT, Panda
+from env.robot import DT, Robot
 from env.rules import Game
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -38,11 +38,8 @@ class Sim:
         self.data = mujoco.MjData(self.model)
         self.t = 0.0
         self.officer_id = self.model.body("officer").mocapid[0]
-        self._finger_bodies = {
-            self.model.body("left_finger").id,
-            self.model.body("right_finger").id,
-        }
-        self.robot = Panda(self)
+        self.robot = Robot(self)
+        self._finger_bodies = set(self.robot.finger_bodies)
         self._reset()
         self._crates = list(self.layout["crates"])
         self._delivered = {name: Held(start_s=0.5) for name in self._crates}
@@ -51,6 +48,11 @@ class Sim:
         self._was_held = {name: False for name in self._crates}
         self._release = {name: None for name in self._crates}
         self.noticed = False
+        self._gate_qadr = self.model.jnt_qposadr[self.model.joint("gate_hinge").id]
+        self._bell_qadr = self.model.jnt_qposadr[self.model.joint("bell_slide").id]
+        self._gate_open = False
+        self._bell_down = False
+        self._ready = {name: False for name in self._crates}
 
     # ---------- reset ----------
     def _reset(self):
@@ -157,8 +159,29 @@ class Sim:
                 and self._speed(name) < 0.05
             )
             change = self._delivered[name].step(DT, resting)
-            if change == "began":
-                game.happen("delivered", crate=name)
+            if resting:
+                if change == "began":
+                    self._ready[name] = True  # set down and settled; sold when the bell rings
+            else:
+                self._ready[name] = False
+        # the yard gate is pushed open by the base while crossing
+        ang = float(d.qpos[self._gate_qadr])
+        if abs(ang) > world.GATE_OPEN_RAD and not self._gate_open:
+            self._gate_open = True
+            game.happen("opened", angle=round(ang, 2))
+        elif abs(ang) < 0.15:
+            self._gate_open = False
+        # the counter bell is pressed down at the drop-off
+        sunk = float(d.qpos[self._bell_qadr])
+        if sunk > world.BELL_DEPTH and not self._bell_down:
+            self._bell_down = True
+            game.happen("pressed", depth=round(sunk, 3))
+            for name in self._crates:  # the bell confirms the sale of crates resting in the bay
+                if self._ready.get(name) and not game.over:
+                    game.happen("delivered", crate=name)
+                    self._ready[name] = False
+        elif sunk < 0.0015:
+            self._bell_down = False
         # the officer keeps the robot in view
         seen_now = self._officer_sees()
         if self._seen.step(DT, seen_now) == "began":
